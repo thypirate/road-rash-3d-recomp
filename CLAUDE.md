@@ -72,12 +72,16 @@ framework draws the wider picture; the plugin and `[widescreen.cull]` in `game.t
 
 - **When it is wide:** from the first sky of a race picture (0x80021E08) until the game clears the screen for another
   one (0x8003B7A0). Pause and the still picture after the finish stay wide. A savestate load or a reset starts at 4:3,
-  so a savestate made in the pause menu shows 4:3 until the race goes on.
+  so a savestate made in the pause menu shows 4:3 until the race goes on. Finish, arrest, wreck and quit all go through
+  0x800496F8, which clears the screen before the results page and any movie.
+- The margin is a sixth of the shown width at 16:9: 61 in races.
 - **Road:** two tests drop whole pieces (0x80030980, 0x80030B44). The hand-written routine 0x800100E4 marks each corner
   as left or right of the 4:3 picture; without the hook at 0x80024EFC, faces at the edges are missing.
 - **Sky, clouds and painted hills** end at the 4:3 width in the original. The plugin widens or repeats them.
 - The hills are MDEC-compressed. The framework takes a picture with MDEC data for a movie and shows it at 4:3, so the
   plugin calls `psx_mod_set_world_scene_uses_mdec(1)`. It needs psxrecomp PR #71 or later.
+- To load the hills again, the plugin writes -1 ("none") as the hills in video memory. The game uses that number as an
+  index right after the hook (0x8002037C), so no other negative number is safe.
 - A gap beside a near hill on course 2 is in the original too, also at 4:3.
 - A change of the hook or cull lists in `game.toml` needs `generate` and a rebuild. `RR3D_WIDESCREEN=16:9` or `4:3`
   overrides the option for test runs. The debug command `mod_cmd` with the name `rr3d_widescreen` shows the state.

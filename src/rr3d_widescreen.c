@@ -7,12 +7,12 @@
  *   - the sky: a coloured quad of 384 pixels, and eight pieces of the cloud ring;
  *   - the painted far hills: a ring of 96 columns. The game keeps the 22 columns in front of the camera in video memory
  *     and draws them. A wider view needs some more on each side.
- * All of this is drawing only. The HUD keeps its place in the middle. At 4:3 the margin is 0 and nothing changes. */
+ * All of this is drawing only. The HUD stays in the middle. At 4:3 the margin is 0, and the sky quad gets the corners
+ * that the game gives it. */
 #include <math.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "cpu_state.h"
 #include "mod_plugins.h"
@@ -20,6 +20,11 @@
 #define ID "rr3d.widescreen"
 
 #define SCREEN_W 384
+#define RIGHT_MARK 1u
+#define LEFT_MARK 2u
+#define SIDE_MARKS (RIGHT_MARK | LEFT_MARK)
+#define ROAD_X_SCALE 21
+#define ROAD_Z_SCALE 16
 
 /* The far hills: a record behind a pointer in the small data area ($gp + 2664). Halfwords, unless noted. */
 #define HILLS_POINTER 2664u
@@ -30,21 +35,24 @@
 #define HILLS_COUNT 176u /* bytes: pieces in each column */
 #define COLUMNS 96
 #define VIEW_COLUMNS 22
+#define COLUMN_DEGREES (360.0 / COLUMNS)
+#define COLUMN_BIAS 0.8 /* Round up once the uncovered fraction reaches a fifth of a column. */
+#define NO_HILLS (-1)
 
 static int s_active;
-static int s_race;  /* a race is on the screen, also behind the pause menu */
+static atomic_int s_race; /* a wide race is on the screen, also behind the pause menu; the debug thread reads it */
 static int s_extra; /* columns added on each side for the hills in video memory */
 static int s_extra_wish = -1;
 static atomic_int s_shown_margin, s_shown_extra, s_shown_wish;
 
 static uint32_t half(uint32_t a) { return psx_mod_read_half(a); }
 
-/* Pixels added on each side: 64 at 16:9. */
+/* Pixels added on each side: one sixth of the displayed width at 16:9 (61 observed in races). */
 static int margin(void) {
     const int m = s_active ? (int)psx_mod_widescreen_view_x_margin() : 0;
     return m > 0 ? m : 0;
 }
-static int race_shown(void) { return s_active && s_race; }
+static int race_shown(void) { return s_race; }
 
 /* ---- road pieces ---- */
 
@@ -52,11 +60,13 @@ static int race_shown(void) { return s_active && s_race; }
 static uint32_t pull_in(uint32_t x, int m) {
     return (uint32_t)((int64_t)(int32_t)x * (SCREEN_W / 2) / (SCREEN_W / 2 + m));
 }
+/* 0x80030980: adjust $a1 before the original shift starts the road piece test. */
 static void piece_corner(struct CPUState* cpu, uint32_t a) {
     (void)a;
     const int m = margin();
     if (m) cpu->gpr[5] = pull_in(cpu->gpr[5], m);
 }
+/* 0x80030B44: adjust $v1 before the same test for part of a piece. */
 static void part_corner(struct CPUState* cpu, uint32_t a) {
     (void)a;
     const int m = margin();
@@ -73,9 +83,10 @@ static void piece_corners(struct CPUState* cpu, uint32_t a) {
     const uint32_t places = psx_mod_read_word(cpu->gpr[29] + 16u), sides = psx_mod_read_word(cpu->gpr[29] + 20u);
     for (uint32_t i = 0; i < cpu->gpr[16]; i++) {
         const uint8_t old = psx_mod_read_byte(sides + i);
-        if (!(old & 3u)) continue;
+        if (!(old & SIDE_MARKS)) continue;
         const int x = (int16_t)half(places + i * 4u);
-        psx_mod_write_byte(sides + i, (uint8_t)((old & ~3u) | (x < -m ? 2u : 0u) | (x > SCREEN_W + m ? 1u : 0u)));
+        const unsigned side = x < -m ? LEFT_MARK : x > SCREEN_W + m ? RIGHT_MARK : 0u;
+        psx_mod_write_byte(sides + i, (uint8_t)((old & ~SIDE_MARKS) | side));
     }
 }
 
@@ -95,12 +106,12 @@ static uint32_t both_outside(uint32_t p, uint32_t q, int m) {
     const int32_t x = (int16_t)half(p), y = (int16_t)half(q);
     return (x < -m && y < -m) || (x > SCREEN_W + m && y > SCREEN_W + m);
 }
-static void clouds_first(struct CPUState* cpu, uint32_t a) { /* 0x80020054 */
+static void clouds_first(struct CPUState* cpu, uint32_t a) { /* 0x80020054: $sp+16, $sp+20 -> $a0 */
     (void)a;
     const int m = margin();
     if (m) cpu->gpr[4] = both_outside(cpu->gpr[29] + 16u, cpu->gpr[29] + 20u, m);
 }
-static void clouds_next(struct CPUState* cpu, uint32_t a) { /* 0x800200E8: $s1, $a2 = the corners */
+static void clouds_next(struct CPUState* cpu, uint32_t a) { /* 0x800200E8: $s1, $a2 -> $a0 */
     (void)a;
     const int m = margin();
     if (m) cpu->gpr[4] = both_outside(cpu->gpr[17], cpu->gpr[6], m);
@@ -111,8 +122,9 @@ static void clouds_next(struct CPUState* cpu, uint32_t a) { /* 0x800200E8: $s1, 
 /* Columns to add on each side: 3.75 degrees each. The game's 22 columns leave little room at the 4:3 edge. */
 static int columns_wanted(int m) {
     if (m <= 0) return 0;
-    const double edge = 16.0 / 21.0, degrees = 57.29577951308232;
-    return (int)((atan(edge * (SCREEN_W / 2 + m) / (SCREEN_W / 2)) - atan(edge)) * degrees / 3.75 + 0.8);
+    const double edge = (double)ROAD_Z_SCALE / ROAD_X_SCALE, degrees = 57.29577951308232;
+    const double wide_edge = edge * (SCREEN_W / 2 + m) / (SCREEN_W / 2);
+    return (int)((atan(wide_edge) - atan(edge)) * degrees / COLUMN_DEGREES + COLUMN_BIAS);
 }
 /* As many as fit into video memory wherever the camera looks. The game loads hills in pairs of columns. */
 static int columns_that_fit(uint32_t hills, int extra) {
@@ -135,26 +147,32 @@ static void set_view(uint32_t hills, int first) { /* first = the game's own firs
     psx_mod_write_half(hills + HILLS_FIRST, (uint16_t)((first + COLUMNS - s_extra) % COLUMNS));
     psx_mod_write_half(hills + HILLS_LAST, (uint16_t)((first + VIEW_COLUMNS - 1 + s_extra) % COLUMNS));
 }
-/* 0x800214EC: the game worked out the first and the last column in view. */
+static uint32_t hills_record(const struct CPUState* cpu) {
+    return psx_mod_read_word(cpu->gpr[28] + HILLS_POINTER);
+}
+/* 0x800214EC: widen the freshly calculated range in the record reached through $gp. */
 static void hills_view(struct CPUState* cpu, uint32_t a) {
     (void)a;
-    const uint32_t hills = psx_mod_read_word(cpu->gpr[28] + HILLS_POINTER);
+    const uint32_t hills = hills_record(cpu);
     const int wish = columns_wanted(margin());
     if (wish != s_extra_wish) { /* another width, or a savestate. A wider view loads the hills again. */
         s_extra_wish = wish;
         s_extra = 0;
-        if (wish && (int16_t)half(hills + HILLS_SHOWN) != -1) psx_mod_write_half(hills + HILLS_SHOWN, (uint16_t)-2);
+        s_shown_extra = 0;
+        s_shown_wish = wish;
+        /* The game uses this number as an index right after this hook and leaves out only -1. */
+        if (wish) psx_mod_write_half(hills + HILLS_SHOWN, (uint16_t)NO_HILLS);
     }
     if (s_extra) set_view(hills, (int16_t)half(hills + HILLS_FIRST));
 }
-/* 0x80021628: other hills. The heights of their columns are known now; nothing is loaded yet. */
+/* 0x80021628: new heights in the $gp hills record are ready before the first load. */
 static void hills_new(struct CPUState* cpu, uint32_t a) {
     (void)a;
-    const uint32_t hills = psx_mod_read_word(cpu->gpr[28] + HILLS_POINTER);
+    const uint32_t hills = hills_record(cpu);
+    if (s_extra_wish < 0) return; /* a savestate was loaded between the two hooks: -1 is no width */
     const int before = s_extra, first = ((int16_t)half(hills + HILLS_FIRST) + before) % COLUMNS;
     s_extra = columns_that_fit(hills, s_extra_wish);
     s_shown_extra = s_extra;
-    s_shown_wish = s_extra_wish;
     if (before != s_extra) set_view(hills, first);
 }
 /* 0x80021640: $v0 = 22 columns to load */
@@ -173,7 +191,7 @@ static void hills_draw(struct CPUState* cpu, uint32_t a) {
 /* 0x80021E08, the sky: the first thing a race picture draws */
 static void race_picture(struct CPUState* cpu, uint32_t a) {
     (void)cpu; (void)a;
-    s_race = 1;
+    s_race = s_active;
     s_shown_margin = margin();
 }
 /* 0x8003B7A0, the screen setup for a loading screen: both picture areas are black now, the added sides too. */
@@ -184,6 +202,7 @@ static void other_screen(struct CPUState* cpu, uint32_t a) {
 static void forget(void) {
     s_race = s_extra = 0;
     s_extra_wish = -1;
+    s_shown_margin = s_shown_extra = s_shown_wish = 0;
 }
 static void session_reset(void) {
     forget();
