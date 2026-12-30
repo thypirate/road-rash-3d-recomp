@@ -1,0 +1,68 @@
+# Autofilled by tools/new_project_layout/probe_disc.py from your legal dump.
+# Review before shipping. Runtime quirks / overlay seeds still need hand work.
+
+[game]
+name = "Road Rash 3D"
+id = "SLUS-00524"
+players = 1
+exe = "disc/SLUS_005.24"
+disc = "disc/Road Rash 3D (USA).cue"
+load_address = "0x80010000"
+entry_pc = "0x800A5950"
+text_size = "0x000B2000"
+stack_base = "0x801FFFF0"
+
+# Digests are for data Track 01 (first BINARY FILE / TRACK 01).
+[prepare_disc]
+out_dir = "disc"
+bin_name = "Road Rash 3D (USA).bin"
+cue_name = "Road Rash 3D (USA).cue"
+boot_exe = "SLUS_005.24"
+known_sizes = [610621536]
+known_md5 = [
+  "89de88915a03d438060f2ab52f468214",
+]
+known_sha1 = [
+  "8ffe565cd3dddbb348f484900274ad5c0eba35e6",
+]
+known_crc32 = [
+  "942bafc6",
+]
+
+[recompiler]
+seeds = "seeds/ghidra_funcs.txt"
+out_dir = "generated"
+strict = true
+# Hooks of src/rr3d_smooth.c.
+mod_function_entry_funcs = [
+    "0x800A0254", "0x8009FB7C", "0x8001F0C0", "0x8001F140", "0x80022464", "0x80091B98", "0x80023AEC", "0x800332B0",
+    "0x800A6368", "0x800234CC", "0x8001C0CC", "0x8001D3A0", "0x8001672C", "0x8001EF78", "0x8009F978", "0x80021E9C",
+]
+
+[runtime]
+window_title = "Road Rash 3D Recompiled"
+memcard_dir = "saves"
+overlay_cache = true
+
+# Smooth Motion draws more pictures than the PS1 can: it runs the CPU 8 times as fast, only while a race runs.
+[timing]
+guest_cycle_scale = 8
+guest_cycle_scale_gated = true
+guest_cycle_scale_batch = true
+
+[video]
+renderer = "opengl"
+aspect_ratio = "4:3"
+# Steady geometry (PGXP) needs the PGXP build flavour (CMakeLists.txt) and stays off until a mod switches it on.
+pgxp_mod_only = true
+pgxp_depth_buffer = false
+
+[controller]
+default_mode = "digital"
+
+# Online mount gate: digests + track count + optional TOC fingerprint
+# (see docs/NETPLAY.md).
+[netplay]
+require_cue = true
+required_tracks = 1
+required_disc_fp = "6cd007080b6941e14c5fdeabd34c2118c974652c206d2cc8a547c368f1a1c1e9"

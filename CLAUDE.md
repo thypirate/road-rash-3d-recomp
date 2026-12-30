@@ -1,0 +1,200 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repo is
+
+An investigation and static-recompilation project for **Road Rash 3D (USA), SLUS-00524** (one disc, 1998,
+PlayStation, publisher Electronic Arts, one player), built on the [PSXRecomp](https://github.com/mstan/psxrecomp)
+framework (PolyForm Noncommercial 1.0.0). Two goals, in order:
+
+1. **Understand** how the shipped game works from the original bytes. Findings go to `scratchpad.md` with addresses
+   and evidence.
+2. **Reproduce and test**: recompile it with PSXRecomp, check the native build against a reference emulator, then add
+   modern features that keep the game's feel.
+
+The repo is `thypirate/road-rash-3d-recomp`, private for now. It is days old: `VERSION` is 0.1.0, nothing is
+released, and there is no build kit yet. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
+start, because both are part of the savestate format. PGXP does nothing until a mod switches it on.
+
+The layout is PSXRecomp's New Project Layout: game code and config at the root, `psxrecomp/` as a submodule on the
+fork `thypirate/psxrecomp`, branch `main`, and `recomp-ui/` (the launcher) on the fork `thypirate/recomp-ui`, branch
+`master`.
+
+**The generator's first local commit must never be pushed: it holds a local path.** `main` starts as a new first
+commit.
+
+## Status
+
+On 30 December 2026:
+
+- The first Windows build works. With an SCPH-1001 BIOS, with OpenBIOS and with the fast boot, the game reaches the
+  menu and starts a race. OpenBIOS needs the framework fix for `strtol` (psxrecomp PR #70): the camera file has
+  letters directly behind its numbers.
+- Whole races run to the results page: finish, arrest and wreck. Compared with Beetle PSX from boot to the race start:
+  same screens, same files in the same order.
+- No code of the game's EXE runs interpreted, checked in a chain of race, results, movie, second race and results.
+- Smooth Motion is built and on by default. The owner's test ride (course 1, visible window, 4x) stayed at 60.
+- Not tested: a whole game played by a person, sound by ear, Big Game mode, saving and loading a game, Linux
+  and macOS. No build kit and no release.
+
+## Smooth Motion
+
+`src/rr3d_smooth.c` (plugin), `src/rr3d_blend.h` (calculations), option package `rr3d.enhancement.smooth-motion`:
+`smooth` (default) or `original`. The option can change during a race.
+
+- One turn of the race loop (from 0x8001F634) reads the pads, ticks the clock, draws the picture that the turn before
+  prepared, steps the race (0x8001F140), prepares the next picture (from 0x80022464) and waits for the swap.
+- The plugin lets each turn take one refresh and steps the race in every second turn, by two refreshes. The picture
+  between two steps shows everything halfway. The halfway values stay in RAM until the HUD call (0x8001C0CC), before
+  any race code runs.
+- Race steps of one refresh also give 60 pictures a second, but the bikes then crashed more often: 4 of 8 rides
+  against 0 of 8.
+- It needs `[timing] guest_cycle_scale` and a faster GPU, only while a race runs. The savestate holds the CPU gate,
+  but not the GPU scale, so the plugin sets both after a load.
+- The race and the smoke use the same random numbers. The turn between two steps must not take one.
+- A change of `mod_function_entry_funcs` in `game.toml` needs `generate` and a rebuild. `RR3D_60FPS=0` or `1`
+  overrides the option for test runs. The debug command `mod_cmd` with the name `rr3d_smooth` shows the counters.
+- Test without the disc, in the project folder:
+
+```bash
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_smooth_test.c src/rr3d_smooth.c -o build-win/rr3d_smooth_test.exe
+build-win/rr3d_smooth_test.exe
+```
+
+## Disc facts
+
+- One data track (MODE2/2352), 259,618 sectors, 610,621,536 bytes. No CD audio. `SYSTEM.CNF`, `SLUS_005.24` and the
+  folder `DATA` with 488 files. The checksums are in `game.toml`.
+- Boot EXE `SLUS_005.24`: load address 0x80010000, text size 0xB2000, entry 0x800A5950.
+- Three levels (`LEVEL1` to `LEVEL3`) and 46 races (`RACE_n.STP`). The road comes from `STREAM.STR` in pieces of
+  0x4000 bytes while the race runs.
+- The race clock counts 300 a second, 5 for each refresh. A race has no fixed picture rate: a turn takes as long as
+  its work needs, mostly 2 or 3 refreshes. Menus and the pause screen run at 60.
+- Mode byte 0x8010F640: 1 = a race runs. Race clock 0x8010F648. Bikes 0x800C5F28, 0x4AC bytes each, the player first.
+  Camera 0x800D7F40. Missing road pieces 0x800C227C: must stay at 0 or 1 in test races.
+- When road data comes too late, the game opens its pause screen with "CD Read Error" and goes on after Cross.
+- Time Trials can take two players, but they take turns on pad 1. Pad 2 does nothing.
+- The engine is related to the later *Road Rash: Jailbreak*: the race clock and many file formats are the same, the
+  race loop and the code layout are not. **No address from Jailbreak applies here.**
+
+## Overlays
+
+None. All game code is in `SLUS_005.24`, nothing unpacks code, and the game does not change its own code. The code in
+RAM was the same as on the disc at every one of 44 stops: movies, menus, bike shop, races and results. So there is no
+`aot/` list.
+
+The scaffold missed two entry points: a timer handler set through a pointer (0x8009E784) and a clear loop that jumps
+into its own row of stores (0x80010090 and the addresses after it). They are in `seeds/ghidra_funcs.txt`. If a run
+report shows interpreted game code, look for one more missed entry point first.
+
+## Windows build (primary)
+
+Native build with the retcomm `cmake-clang-v1` pack (llvm-mingw clang, UCRT; ships cmake, ninja, zlib, SDL3 and
+Python). Work in Git Bash and source the pack's `env.sh` first in every shell: Git Bash puts its own `/mingw64/bin`
+ahead of the toolchain, and a foreign `libstdc++`/`libc++` DLL makes tools exit non-zero with no output
+(`psxrecomp/docs/WINDOWS_TOOLCHAIN_TRAPS.md`). Use the pack's `python` (or `py -3`); a bare `python` or `python3`
+outside it is the Microsoft Store stub.
+
+```bash
+source ~/.local/share/retcomm/toolchains/cmake-clang-v1/latest/env.sh
+./psxrecomp/tools/ci/build_emitters.sh --build-dir build-win-recompiler
+export PSXRECOMP_GAME="$PWD/build-win-recompiler/psxrecomp-game.exe" PSXRECOMP_BIOS="$PWD/build-win-recompiler/psxrecomp-bios.exe"
+python psxrecomp/psxrecomp_cli.py generate --config game.toml --project-root . \
+  --disc "disc/Road Rash 3D (USA).cue" --bios bios/SCPH1001.BIN
+python psxrecomp/psxrecomp_cli.py rebuild --config game.toml --project-root . --build-dir build-win --no-pgo
+build-win/Road_Rash_3D_Recompiled.exe
+```
+
+- `--bios` on `generate` builds the retail BIOS backend, needed for the full LLE boot.
+- For a first build or after `generate`, use `rebuild`, not a bare `cmake --build`: only `rebuild` stages
+  `overlay_toolchain/`, without which every overlay gap stays interpreted.
+- Export `PSXRECOMP_GAME`/`PSXRECOMP_BIOS` so the CLI never picks stale emitters from another build folder.
+- CMake caches hold absolute paths: after moving the project, delete the build folders and rebuild.
+- Symlinks need admin on Windows, so `disc/` and `bios/` hold copies of the user's dump and BIOS.
+- Don't switch branches in a checkout while a build runs in it.
+
+## Test runs
+
+- Release builds open the debug TCP server only with `PSX_DEBUG_SERVER=1`. It takes one JSON command per
+  connection. Runtime flags: `--headless`, `--no-launcher`, `--bios`, `--disc`, `--debug-port`; there is no
+  `--help`, and an unknown flag launches the game. `PSX_BIOS_HLE=0` gives the full LLE BIOS boot.
+- **Ports: Road Rash 3D uses 5500-5599.** Codex: 5550-5569. Copilot: 5570-5579. OpenCode: 5580-5589. Claude uses
+  the rest. Freebuff starts no game and has no port. Other ports: Duke Nukem: Land of the Babes 5200-5299, Spider-Man
+  4900-4999, Circuit Breakers 4800-4899, Porsche Challenge 4700-4799, SF1 4600-4699, SF2 4500-4599, SF3 43xx/44xx.
+  Give each agent or worktree its own port, and check that the listener is the process you started.
+- **Muted, controller-blocked test runs.** Set `SDL_AUDIO_DRIVER=dummy` and `SDL_AUDIODRIVER=dummy`, and block a
+  connected pad from feeding hidden runs: `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=0 SDL_XINPUT_ENABLED=0
+  SDL_JOYSTICK_RAWINPUT=0 SDL_JOYSTICK_HIDAPI=0 SDL_JOYSTICK_WGI=0 SDL_DIRECTINPUT_ENABLED=0
+  SDL_JOYSTICK_DIRECTINPUT=0 SDL_JOYSTICK_GAMEINPUT=0`.
+- At most two copies of the game at once. Only stop processes you started.
+- The run report (`psx_last_run_report.json` beside the exe) has `overlay_loader.disp_native` / `disp_interp`: the
+  quick measure of how much game code ran interpreted. Read it from a default (HLE) boot: a full LLE boot counts
+  mostly BIOS kernel code. `screenshot_file` (`path`) saves the native frame.
+
+## Beetle PSX reference
+
+`psx-beetle` (Beetle PSX standalone with the framework's hook patches) runs the same disc with the same JSON debug
+protocol. Build it with `psxrecomp/tools/build_oracle.sh`; the local copy is in `analysis/oracle/` (gitignored). Give
+it its own `--port`. Beetle ignores `quit`, so stop the process you started. Two races never play out the same on both
+sides, because the pads are read at different ticks: compare at the same race clock.
+
+## Layout
+
+- `disc/` (gitignored): the disc's `.cue` and `.bin` files, and the files the probe extracted.
+  `bios/SCPH1001.BIN` (gitignored).
+- `analysis/` (gitignored): files extracted from the disc, run reports, screenshots, local scripts. Never commit.
+- `game.toml`, `game_options.toml`, `symbols.toml`, `psx_symbols.h`, `seeds/`, `codegen_setup.c`,
+  `codegen_setup.h`, `catalog_identity.json`, `disc_probe.json`, `.recomp.json`, `framework_pins.txt`,
+  `CMakeLists.txt`: title config and scaffold-generated files; edit by hand as evidence comes in.
+  `psx_symbols.h` comes from `tools/sync_symbols.py` and `symbols.toml`.
+- `generated/` (gitignored): recompiled game C, produced locally from the player's own disc. Never committed, never
+  hand-edited.
+- `mods/preloaded/`: option packages, now `rr3d.enhancement.smooth-motion`.
+- `src/`: this port's own code. `tests/`: tests that need no disc.
+- `assets/`: the app icon. `packaging/`: packaging files and player instructions. `scripts/`: release
+  packaging scripts from the template, not used yet.
+- `VERSION`: base version, 0.1.0. `LICENSE`: MIT for this project's own code. `LICENSE-PolyForm.md`: the
+  PolyForm Noncommercial files from the PSXRecomp template.
+
+## Rules
+
+- **Never commit** disc images, the BIOS, files extracted or unpacked from the disc, runtime dumps, savestates,
+  `generated/`, `evidence/`, `analysis/`, build trees, zips, `scratchpad.md`, `plan.md`, `why.md` or
+  `SKILL-FEEDBACK.md`. Committed paths are repo-relative, never absolute.
+- **Framework rules apply** (`psxrecomp/CLAUDE.md`): faithful core over per-game hacks, no printf debugging or log
+  files (use the debug server), unknown is acceptable, guessing is not. `psxrecomp/AGENTS.md` (Beads, the upstream
+  author's local paths) is the upstream author's machine setup and does not apply here. Framework fixes go only to
+  the fork `thypirate/psxrecomp`, on their own branch with a PR into `main`, never upstream, never as patch files
+  here.
+- **Evidence over inference.** A finding cites an address plus a debug-server observation or a disassembly
+  reference; mark each line O (observed) or I (inferred). Anything else is an open question.
+- **Same feel.** Stable and complete first. Then widescreen, 16:9 before 21:9, and other options, each with a switch
+  back to the original look. No longer view distance: it would collide with the painted hills. 60 fps is the limit: no
+  faster mode. No change to how the bikes handle. No new effects, no AI art or upscales, no new models, no official
+  art (logo, cover, box art) in the repo, README or kits, no online play, no two-player mode.
+- **Roles.** Claude and Codex plan and review. Only Codex refines. GitHub Copilot, OpenCode, Claude and Codex can
+  implement. Other agents work only from a brief that names them. Copilot, OpenCode and every other outside agent
+  get public source only: no disc, BIOS, savestates, `generated/` or `analysis/`. Claude does all work that needs
+  the disc and writes the facts into the brief.
+- **Branches and commits.** Every fix, feature or chore gets its own new branch from `main`. Commit only after the
+  owner has tested and OK'd the change; push and open PRs only when asked (push the fork first when the submodule
+  pointer moved). Subjects `feat: …`, `fix: …`, `chore: …`; the body says why and gives the evidence. PRs are merged
+  with merge commits; afterwards, offer to delete the branch.
+- **Remote.** GitHub `thypirate/road-rash-3d-recomp`, private for now. Non-commercial use only: players bring their
+  own disc and BIOS.
+
+## Conventions
+
+- `scratchpad.md` (local) is the running log: baseline facts, findings, decisions, open questions, and a "Session
+  handoff" at the end. `plan.md` (local) holds the phases and the next steps. Read both first; update both after every
+  change or decision.
+- **Learn from the earlier ports** for framework and build work: Porsche Challenge
+  (`thypirate/porsche-challenge-recomp`), the Syphon Filter ports (`thypirate/syphon-filter-1-recomp`,
+  `-2-recomp`, `-3-recomp`), Circuit Breakers (`thypirate/circuit-breakers-recomp`) and Duke Nukem: Land of
+  the Babes. Their framework work and build recipe carry over; their hook sites, byte patterns and addresses do
+  not. Find every hook site in this game from its own code.
+- Bump a submodule deliberately and record why in `scratchpad.md`. The submodule pointers are the only record of the
+  framework commits.
+- Python that reads disc data runs with `-I`; extractor output goes in `analysis/`, never next to scripts.
