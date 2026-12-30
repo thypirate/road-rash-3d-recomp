@@ -49,7 +49,12 @@ int psx_mod_apply_widescreen_options(const char* e, const char* f, const char* g
 }
 void psx_mod_set_world_scene_predicate(PSXModWorldScenePredicate p) { g_scene = p; }
 void psx_mod_set_world_scene_uses_mdec(int on) { g_mdec = on; }
-int psx_mod_register_command(const char* n, PSXModCommandFn f) { (void)n; (void)f; return 1; }
+static PSXModCommandFn debug;
+int psx_mod_register_command(const char* n, PSXModCommandFn f) {
+    if (strcmp(n, "rr3d_widescreen")) return 0;
+    debug = f;
+    return 1;
+}
 int psx_mod_register_activation_plugin(const char* id, PSXModActivationCallback f) {
     (void)id;
     g_activate = f;
@@ -131,20 +136,21 @@ static void road(void) {
     }
 }
 static void corners(int m) {
-    static const int X[] = {-1000, -66, -65, -64, -1, 0, 200, 384, 385, 448, 449, 1000};
+    const int X[] = {-1024, -m - 1, -m, 384 + m, 385 + m, 1023, -1000,
+                     -66, -65, -64, -1, 0, 200, 384, 385, 448, 449, 1000};
     const uint32_t n = sizeof X / sizeof X[0];
     start(m > 0, m);
     psx_mod_write_word(STACK + 16u, PLACES);
     psx_mod_write_word(STACK + 20u, SIDES);
     for (uint32_t i = 0; i < n; i++) {
         psx_mod_write_half(PLACES + i * 4u, (uint16_t)X[i]);
-        psx_mod_write_byte(SIDES + i, (uint8_t)(0x14u | (X[i] < 0 ? 2u : 0u) | (X[i] > 384 ? 1u : 0u)));
+        psx_mod_write_byte(SIDES + i, (uint8_t)(0x1Cu | (X[i] < 0 ? 2u : 0u) | (X[i] > 384 ? 1u : 0u)));
     }
     psx_mod_write_byte(SIDES + n, 2); /* past the end */
     g_cpu.gpr[16] = n;
     call(0x80024EFCu);
     for (uint32_t i = 0; i < n; i++) {
-        const unsigned want = 0x14u | (X[i] < -m ? 2u : 0u) | (X[i] > 384 + m ? 1u : 0u);
+        const unsigned want = 0x1Cu | (X[i] < -m ? 2u : 0u) | (X[i] > 384 + m ? 1u : 0u);
         CHECK(psx_mod_read_byte(SIDES + i) == want, "side marks of a corner");
     }
     CHECK(psx_mod_read_byte(SIDES + n) == 2, "only the corners of this piece");
@@ -191,7 +197,7 @@ static void hills(void) {
     psx_mod_write_half(HILLS + 48u, 100);
     for (uint32_t i = 0; i < 96u; i++) psx_mod_write_byte(HILLS + 176u + i, 3);
     turn(1);
-    CHECK((int16_t)psx_mod_read_half(HILLS + 26u) == -2, "a wider view loads the hills again");
+    CHECK((int16_t)psx_mod_read_half(HILLS + 26u) == -1, "a wider view loads the hills again");
     CHECK(first() == 1 && last() == 22, "until then 22 columns");
     psx_mod_write_half(HILLS + 26u, 5);
     call(0x80021628u);
@@ -217,7 +223,7 @@ static void hills(void) {
     CHECK(first() == 80 && last() == 5, "no room at the highest place: 22 columns");
     g_loaded();
     turn(10);
-    CHECK((int16_t)psx_mod_read_half(HILLS + 26u) == -2, "after a savestate the hills load again");
+    CHECK((int16_t)psx_mod_read_half(HILLS + 26u) == -1, "after a savestate the hills load again");
     g_loaded();
     psx_mod_write_half(HILLS + 26u, (uint16_t)-1);
     turn(10);
@@ -239,24 +245,85 @@ static void hills(void) {
     CHECK(psx_mod_read_half(HILLS + 26u) == 5, "and loads nothing again");
 }
 
+static int status_is(const char* expected) {
+    char reply[96];
+    return debug("", reply, sizeof reply) == (int)strlen(expected) && !strcmp(reply, expected);
+}
+
+static void race_margin(void) {
+    const char* empty = "{\"race\":0,\"margin\":0,\"hills_extra\":0,\"hills_wanted\":0}";
+    char small[] = "xxxxx";
+    start(1, 61);
+    call(0x80021E08u);
+    g_cpu.gpr[4] = PLACES;
+    call(0x80020300u);
+    CHECK((int16_t)psx_mod_read_half(PLACES) == -61 && psx_mod_read_half(PLACES + 4) == 445, "61px sky edges");
+    g_cpu.gpr[5] = INT32_MAX;
+    call(0x80030980u);
+    CHECK(g_cpu.gpr[5] == 1629710909u, "positive x scales before narrowing");
+    g_cpu.gpr[3] = (uint32_t)INT32_MIN;
+    call(0x80030B44u);
+    CHECK((int32_t)g_cpu.gpr[3] == -1629710910, "negative x truncates toward zero");
+    psx_mod_write_half(HILLS + 48, 1);
+    turn(0);
+    call(0x80021628u);
+    CHECK(first() == 94 && last() == 23, "zero costs allow two extra columns at 61px");
+    CHECK(status_is("{\"race\":1,\"margin\":61,\"hills_extra\":2,\"hills_wanted\":2}"), "live race stats");
+    CHECK(debug("", small, 4) == 3 && !strcmp(small, "{\"r") && small[4] == 'x', "bounded debug reply");
+    CHECK(debug("", small, 1) == 0 && !small[0], "only room for terminator");
+    CHECK(!debug("", NULL, 1) && !debug("", small, 0), "no writable reply");
+    g_margin = 24;
+    turn(0);
+    CHECK(status_is("{\"race\":1,\"margin\":61,\"hills_extra\":0,\"hills_wanted\":1}"), "pending reload stats");
+    g_margin = 61;
+    turn(0);
+    /* Only the 28-column window starting at 95 includes both peaks. */
+    psx_mod_write_half(HILLS + 48, 2);
+    psx_mod_write_byte(HILLS + 176 + 95, 1);
+    psx_mod_write_byte(HILLS + 176 + 26, 1);
+    call(0x80021628u);
+    CHECK(first() == 95 && last() == 22, "last wrapped window exactly fills capacity");
+    psx_mod_write_byte(HILLS + 176 + 95, 255);
+    call(0x80021628u);
+    CHECK(first() == 0 && last() == 21, "even stock exceeds capacity, add nothing");
+    g_loaded();
+    CHECK(status_is(empty), "load clears previous picture stats");
+    call(0x80021628u);
+    g_cpu.gpr[2] = 22;
+    call(0x80021640u);
+    CHECK(g_cpu.gpr[2] == 22, "resume before view calculation cannot request negative columns");
+    call(0x80021E08u);
+    g_reset();
+    CHECK(status_is(empty), "reset clears the race margin");
+    start(0, 61);
+    call(0x80021E08u);
+    CHECK(status_is(empty), "inactive sky cannot publish a wide race");
+}
+
 int main(void) {
     static const uint32_t words[][2] = {
         {0x80021E08u, 0}, {0x8003B7A0u, 0x3C04800Cu}, {0x80030980u, 0x00051080u}, {0x80030B44u, 0x00031080u},
         {0x80024EFCu, 0x8F8209C8u}, {0x80020300u, 0xA482000Eu}, {0x80020054u, 0xAFA40018u}, {0x800200E8u, 0xACA40000u},
         {0x800214ECu, 0x3C11800Cu}, {0x80021628u, 0x8F830A68u}, {0x80021640u, 0xA4620026u}, {0x80021DB4u, 0x28420016u}};
     const int n = (int)(sizeof words / sizeof words[0]);
-    CHECK(g_hooks == n && g_activate && g_reset && g_loaded, "all hooks are there");
+    CHECK(g_hooks == n && debug && g_activate && g_reset && g_loaded, "all hooks are there");
     for (int i = 0; i < n; i++) {
         int ok = 0;
         for (int k = 0; k < g_hooks; k++) ok += g_hook[k].a == words[i][0] && g_hook[k].word == words[i][1];
         CHECK(ok == 1, "address and instruction of a hook");
     }
+#ifdef BREAK_TEST
+    extern int debug_flag_atomic(void);
+    CHECK(debug_flag_atomic(), "debug thread must read an atomic race flag");
+#endif
     scenes();
     road();
+    corners(61);
     corners(64);
     corners(0);
     sky();
     hills();
+    race_margin();
     printf("%d checks, %d failed\n", g_checks, g_failures);
     return g_failures != 0;
 }
