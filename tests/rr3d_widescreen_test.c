@@ -155,6 +155,33 @@ static void corners(int m) {
     }
     CHECK(psx_mod_read_byte(SIDES + n) == 2, "only the corners of this piece");
 }
+/* The game's own code around the hook: "x is negative" is in a register, then sltiu $v0, $v0, 385 decides the mark. */
+static uint32_t split_mark(uint32_t at, int negative, int x) {
+    g_cpu.gpr[2] = (uint32_t)x & 0xFFFFu;
+    g_cpu.gpr[negative] = x < 0;
+    call(at);
+    return g_cpu.gpr[2] < 385u ? g_cpu.gpr[negative] : g_cpu.gpr[negative] + 1u;
+}
+static void split_corners(int m) {
+    static const struct { uint32_t at; int negative; } T[10] = {
+        {0x800281F4u, 7},  {0x800286DCu, 6},  {0x80028C38u, 6},  {0x800290ACu, 10}, {0x8002C7F0u, 10},
+        {0x8002C9F4u, 10}, {0x8002CBC4u, 10}, {0x8002D500u, 10}, {0x8002D704u, 10}, {0x8002D8D4u, 10}};
+    const int X[] = {-1024, -m - 1, -m, -1, 0, 200, 384, 384 + m, 385 + m, 1023};
+    start(m > 0, m);
+    for (int i = 0; i < 10; i++) {
+        for (int j = 0; j < 10; j++) {
+            const uint32_t want = X[j] < -m ? 2u : X[j] > 384 + m ? 1u : 0u;
+            CHECK(split_mark(T[i].at, T[i].negative, X[j]) == want, "mark of a new corner");
+        }
+        g_cpu.gpr[2] = 123;
+        g_cpu.gpr[3] = 0x55; /* the marks for above, below and near */
+        call(T[i].at);
+        CHECK(g_cpu.gpr[3] == 0x55 && (m || g_cpu.gpr[2] == 123), "nothing else changes; at 4:3 nothing at all");
+        int words = 0;
+        for (int k = 0; k < g_hooks; k++) words += g_hook[k].a == T[i].at && g_hook[k].word == 0x2C420181u;
+        CHECK(words == 1, "the instruction at the hook");
+    }
+}
 static uint32_t cloud(uint32_t hook, int p, int q) {
     const uint32_t first = hook == 0x80020054u ? STACK + 16u : PLACES;
     const uint32_t second = hook == 0x80020054u ? STACK + 20u : SIDES;
@@ -306,7 +333,7 @@ int main(void) {
         {0x80024EFCu, 0x8F8209C8u}, {0x80020300u, 0xA482000Eu}, {0x80020054u, 0xAFA40018u}, {0x800200E8u, 0xACA40000u},
         {0x800214ECu, 0x3C11800Cu}, {0x80021628u, 0x8F830A68u}, {0x80021640u, 0xA4620026u}, {0x80021DB4u, 0x28420016u}};
     const int n = (int)(sizeof words / sizeof words[0]);
-    CHECK(g_hooks == n && debug && g_activate && g_reset && g_loaded, "all hooks are there");
+    CHECK(g_hooks == n + 10 && debug && g_activate && g_reset && g_loaded, "all hooks are there");
     for (int i = 0; i < n; i++) {
         int ok = 0;
         for (int k = 0; k < g_hooks; k++) ok += g_hook[k].a == words[i][0] && g_hook[k].word == words[i][1];
@@ -321,6 +348,9 @@ int main(void) {
     corners(61);
     corners(64);
     corners(0);
+    split_corners(61);
+    split_corners(137);
+    split_corners(0);
     sky();
     hills();
     race_margin();

@@ -68,7 +68,7 @@ build-win/rr3d_smooth_test.exe
 ## Widescreen
 
 `src/rr3d_widescreen.c` (plugin), option package `rr3d.enhancement.widescreen`: `16_9` (default) or `4_3`. The
-framework draws the wider picture; the plugin and `[widescreen.cull]` in `game.toml` widen the game's own side tests.
+framework draws the wider picture; the plugin widens the game's own side tests.
 
 - **When it is wide:** from the first sky of a race picture (0x80021E08) until the game clears the screen for another
   one (0x8003B7A0). Pause and the still picture after the finish stay wide. A savestate load or a reset starts at 4:3,

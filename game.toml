@@ -43,6 +43,9 @@ mod_function_entry_funcs = [
 mod_instruction_sites = [
     "0x80030980", "0x80030B44", "0x80020300", "0x80020054", "0x800200E8", "0x800214EC", "0x80021628", "0x80021640",
     "0x80021DB4", "0x80024EFC", "0x8003B7A0",
+    # corners of split faces
+    "0x800281F4", "0x800286DC", "0x80028C38", "0x800290AC", "0x8002C7F0", "0x8002C9F4", "0x8002CBC4", "0x8002D500",
+    "0x8002D704", "0x8002D8D4",
 ]
 
 [runtime]
@@ -62,13 +65,6 @@ aspect_ratio = "4:3"
 # Steady geometry (PGXP) needs the PGXP build flavour (CMakeLists.txt) and stays off until a mod switches it on.
 pgxp_mod_only = true
 pgxp_depth_buffer = false
-
-# The game leaves out faces with every corner past x = 384. In a wide race this limit moves out on both sides.
-[widescreen.cull]
-screen_x_sites = [
-    "0x800281F4", "0x800286DC", "0x80028C38", "0x800290AC", "0x8002C7F0", "0x8002C9F4", "0x8002CBC4", "0x8002D500",
-    "0x8002D704", "0x8002D8D4",
-]
 
 [controller]
 default_mode = "digital"
