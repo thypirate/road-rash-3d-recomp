@@ -61,7 +61,7 @@ psxrecomp_add_game_runtime(psx-runtime
     # -DPSXRECOMP_REQUIRE_GAME_C=ON makes a checkout without it fail instead of building a setup host.
     GEN_MARKER "generated/SLUS_005.24_dispatch.c"
     GEN_FULL_GLOB "generated/SLUS_005.24_full_*.c"
-    EXTRAS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_smooth.c"
+    EXTRAS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_smooth.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_widescreen.c"
     CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
 )
 
