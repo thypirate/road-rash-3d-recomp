@@ -37,7 +37,7 @@ strict = true
 mod_function_entry_funcs = [
     "0x800A0254", "0x8009FB7C", "0x8001F0C0", "0x8001F140", "0x80022464", "0x80091B98", "0x80023AEC", "0x800332B0",
     "0x800A6368", "0x800234CC", "0x8001C0CC", "0x8001D3A0", "0x8001672C", "0x8001EF78", "0x8009F978", "0x80021E9C",
-    "0x80021E08", # src/rr3d_widescreen.c: the sky
+    "0x80021E08", # src/rr3d_widescreen.c: the sky; src/rr3d_models.c
 ]
 # Hooks of src/rr3d_widescreen.c: road pieces, sky, clouds, far hills.
 mod_instruction_sites = [
@@ -46,6 +46,8 @@ mod_instruction_sites = [
     # corners of split faces
     "0x800281F4", "0x800286DC", "0x80028C38", "0x800290AC", "0x8002C7F0", "0x8002C9F4", "0x8002CBC4", "0x8002D500",
     "0x8002D704", "0x8002D8D4",
+    # src/rr3d_models.c: far traffic cars
+    "0x80024910", "0x800318F0",
 ]
 
 [runtime]

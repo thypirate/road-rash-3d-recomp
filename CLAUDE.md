@@ -37,6 +37,8 @@ On 30 December 2026:
 - Smooth Motion is built and on by default. The owner's test ride (course 1, visible window, 4x) stayed at 60.
 - Widescreen 16:9 is built and on by default. Tested in hidden runs on levels 1 to 3, and
   the owner rode course 1 with it. 21:9 is not built.
+- Distant Models is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode course 1 with it
+  at 60.
 - Not tested: a whole game played by a person, sound by ear, Big Game mode, saving and loading a game, Linux
   and macOS. No build kit and no release.
 
@@ -91,6 +93,35 @@ framework draws the wider picture; the plugin widens the game's own side tests.
 clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
   tests/rr3d_widescreen_test.c src/rr3d_widescreen.c -o build-win/rr3d_widescreen_test.exe
 build-win/rr3d_widescreen_test.exe
+```
+
+## Distant Models
+
+`src/rr3d_models.c` (plugin), option package `rr3d.enhancement.distant-models`: `detailed` (default) or `original`. The
+option can change during a race. It uses only the models of the game.
+
+- Bikes and riders have four versions of their model, people on foot three. All are always in memory. The game picks
+  one by distance (0x80023EB0 before drawing, 0x80024A80 after) from the tables at 0x800B5124, 0x800B5144,
+  0x800B5164 and, for traffic cars, 0x800B510C. The plugin writes other limits into them at the start of each race
+  picture (0x80021E08).
+- The finest version has coordinates that are 16 times finer. Beyond about 2,000 units they overflow: riders stand in
+  the sky and the game stops. So it is used up to 1,536 units (25 m), then a version with plain coordinates.
+- Beyond 3,500 units (57 m) the coarsest version comes back, as in the game. At a race start with all rivals in view
+  the option costs about 12 % more processor time; without this limit it was about 21 %.
+- Traffic cars keep their finest version (39 faces) at every distance; the coarsest is a flat picture of 2 faces. So
+  that the fine coordinates do not overflow, a car beyond 1,536 units is drawn with a matrix and a position that are
+  16 times smaller (hooks 0x80024910 and 0x800318F0). The third number of their table, 5,760, must stay: the game also
+  calculates the size of a far car from it (0x80024898).
+- One picture must fit into the 103,948 bytes of drawing memory, or the game draws it in two parts in the wrong order.
+  Above 100,000 bytes the plugin goes back to the limits of the game until a picture needs less than 70,000.
+- A savestate holds the tables, so both choices write their limits. `RR3D_MODELS=0` or `1` overrides the option for test
+  runs. The debug command `mod_cmd` with the name `rr3d_models` shows the most bytes and the number of retreats.
+- Test without the disc, in the project folder:
+
+```bash
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_models_test.c src/rr3d_models.c -o build-win/rr3d_models_test.exe
+build-win/rr3d_models_test.exe
 ```
 
 ## Disc facts
@@ -181,7 +212,8 @@ sides, because the pads are read at different ticks: compare at the same race cl
   `psx_symbols.h` comes from `tools/sync_symbols.py` and `symbols.toml`.
 - `generated/` (gitignored): recompiled game C, produced locally from the player's own disc. Never committed, never
   hand-edited.
-- `mods/preloaded/`: option packages, `rr3d.enhancement.smooth-motion` and `rr3d.enhancement.widescreen`.
+- `mods/preloaded/`: option packages, `rr3d.enhancement.smooth-motion`, `rr3d.enhancement.widescreen` and
+  `rr3d.enhancement.distant-models`.
 - `src/`: this port's own code. `tests/`: tests that need no disc.
 - `assets/`: the app icon. `packaging/`: packaging files and player instructions. `scripts/`: release
   packaging scripts from the template, not used yet.

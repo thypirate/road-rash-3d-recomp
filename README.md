@@ -28,6 +28,9 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 - **Widescreen 16:9**: races show more of the road, the hills and the sky at the sides. It is on by default; `4:3` on
   the Mods page brings back the original width. Menus and movies stay 4:3. A savestate made in the pause menu shows
   4:3 until the race goes on. 21:9 is not built.
+- **Distant Models**: rivals and people on foot keep better models up to about 57 metres, traffic cars at every
+  distance. The original changes rivals and people to very simple models after 16 to 24 metres, and far cars to a flat
+  picture. It is on by default; `Original` on the Mods page brings that back.
 - Most of this comes from automatic test runs without a visible window. The owner has also played part of one race,
   which stayed at 60 pictures a second. **Not tested yet**: a whole game played by a person, the sound by ear, the Big Game
   mode, saving and loading a game, Linux and macOS.
@@ -68,11 +71,11 @@ road-rash-3d-recomp/
 ├── seeds/, codegen_setup.*        recompiler inputs (function entry points)
 ├── catalog_identity.json, disc_probe.json, .recomp.json   disc identity from the scaffold's probe
 ├── framework_pins.txt             scaffold snapshot of the framework pins
-├── mods/preloaded/                option packages (Smooth Motion, Widescreen)
+├── mods/preloaded/                option packages (Smooth Motion, Widescreen, Distant Models)
 ├── assets/                        the app icon
 ├── packaging/                     player instructions and packaging files
 ├── scripts/                       release packaging scripts from the template
-├── src/                           this port's own code (Smooth Motion, Widescreen)
+├── src/                           this port's own code (Smooth Motion, Widescreen, Distant Models)
 ├── tests/                         tests that need no disc
 ├── tools/sync_symbols.py          updates psx_symbols.h from symbols.toml
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)

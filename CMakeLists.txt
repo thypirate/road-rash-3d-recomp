@@ -62,6 +62,7 @@ psxrecomp_add_game_runtime(psx-runtime
     GEN_MARKER "generated/SLUS_005.24_dispatch.c"
     GEN_FULL_GLOB "generated/SLUS_005.24_full_*.c"
     EXTRAS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_smooth.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_widescreen.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_models.c"
     CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
 )
 
