@@ -3,7 +3,7 @@
  * The framework shows more at the left and right of the 384 x 240 picture. The game itself leaves out what is outside
  * its own 4:3 view. While a race is shown, this plugin moves those limits out by the same margin:
  *   - road pieces: two tests compare 21 * |x| with 16 * z, the edge of the 4:3 view, and each corner gets a mark when
- *     it is outside the picture (the tests of smaller parts of faces are in game.toml, [widescreen.cull]);
+ *     it is outside the picture. Faces near the camera are split, and each new corner gets its own mark;
  *   - the sky: a coloured quad of 384 pixels, and eight pieces of the cloud ring;
  *   - the painted far hills: a ring of 96 columns. The game keeps the 22 columns in front of the camera in video memory
  *     and draws them. A wider view needs some more on each side.
@@ -89,6 +89,31 @@ static void piece_corners(struct CPUState* cpu, uint32_t a) {
         psx_mod_write_byte(sides + i, (uint8_t)((old & ~SIDE_MARKS) | side));
     }
 }
+
+/* A face near the camera is split into smaller ones. Ten places then mark a new corner ($v0 = its x, 16 bits). The game
+ * keeps "x is negative" in a register (0 or 1), and its next instruction asks whether x is in 0..384. If so, the mark is
+ * that register, always 0 at 4:3, else the register + 1: 1 = right, 2 = left. In a wide picture x can be negative and
+ * inside. Moving only the limit would mark such a corner "right", and a face with all its corners in the added left
+ * strip would be left out. So both answers are set here for the wide picture. */
+static void new_corner(struct CPUState* cpu, int negative) {
+    const int m = margin();
+    if (!m) return;
+    const int x = (int16_t)cpu->gpr[2];
+    cpu->gpr[negative] = x < -m;
+    cpu->gpr[2] = x < -m || x > SCREEN_W + m ? 0xFFFFu : 0u; /* outside or inside for the game's own test */
+}
+static void new_corner_a2(struct CPUState* cpu, uint32_t a) { (void)a; new_corner(cpu, 6); }
+static void new_corner_a3(struct CPUState* cpu, uint32_t a) { (void)a; new_corner(cpu, 7); }
+static void new_corner_t2(struct CPUState* cpu, uint32_t a) { (void)a; new_corner(cpu, 10); }
+static const struct {
+    uint32_t at;
+    PSXModFunctionEntryCallback hook; /* named after the register with "x is negative" */
+} NEW_CORNERS[] = {
+    {0x800281F4u, new_corner_a3}, {0x800286DCu, new_corner_a2}, {0x80028C38u, new_corner_a2},
+    {0x800290ACu, new_corner_t2}, {0x8002C7F0u, new_corner_t2}, {0x8002C9F4u, new_corner_t2},
+    {0x8002CBC4u, new_corner_t2}, {0x8002D500u, new_corner_t2}, {0x8002D704u, new_corner_t2},
+    {0x8002D8D4u, new_corner_t2},
+};
 
 /* ---- sky ---- */
 
@@ -233,6 +258,9 @@ PSX_MOD_CONSTRUCTOR(rr3d_register_widescreen) {
     (void)psx_mod_register_instruction_plugin(ID, 0x80030980u, 0x00051080u, piece_corner);
     (void)psx_mod_register_instruction_plugin(ID, 0x80030B44u, 0x00031080u, part_corner);
     (void)psx_mod_register_instruction_plugin(ID, 0x80024EFCu, 0x8F8209C8u, piece_corners);
+    for (size_t i = 0; i < sizeof NEW_CORNERS / sizeof NEW_CORNERS[0]; i++) { /* sltiu $v0, $v0, 385 */
+        (void)psx_mod_register_instruction_plugin(ID, NEW_CORNERS[i].at, 0x2C420181u, NEW_CORNERS[i].hook);
+    }
     (void)psx_mod_register_instruction_plugin(ID, 0x80020300u, 0xA482000Eu, sky_quad);
     (void)psx_mod_register_instruction_plugin(ID, 0x80020054u, 0xAFA40018u, clouds_first);
     (void)psx_mod_register_instruction_plugin(ID, 0x800200E8u, 0xACA40000u, clouds_next);
