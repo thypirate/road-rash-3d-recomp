@@ -25,6 +25,9 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 - **Smooth Motion**: races at 60 pictures a second. The original varies, usually from 22 to 28. The race itself still
   steps 30 times a second, and a picture halfway between two steps is drawn. It is on by default; `Original` on the Mods
   page switches it off.
+- **Widescreen 16:9**: races show more of the road, the hills and the sky at the sides. It is on by default; `4:3` on
+  the Mods page brings back the original width. Menus and movies stay 4:3. A savestate made in the pause menu shows
+  4:3 until the race goes on. 21:9 is not built.
 - Most of this comes from automatic test runs without a visible window. The owner has also played part of one race,
   which stayed at 60 pictures a second. **Not tested yet**: a whole game played by a person, the sound by ear, the Big Game
   mode, saving and loading a game, Linux and macOS.
@@ -32,8 +35,8 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 
 # What is planned
 
-The project is days old. The plan is to build a stable and complete port first. After that come widescreen, first 16:9
-and then 21:9 if its edges look clean, and other options. Each option will have a switch back to the original look. 60
+The project is days old. The plan is to build a stable and complete port first. After that come 21:9
+widescreen, if its edges look clean, and other options. Each option will have a switch back to the original look. 60
 fps is the limit: there will be no faster mode. The bikes will handle as in the original, and there will be no new
 effects, no new models, no AI art, no online play and no two-player mode.
 
@@ -65,11 +68,11 @@ road-rash-3d-recomp/
 ├── seeds/, codegen_setup.*        recompiler inputs (function entry points)
 ├── catalog_identity.json, disc_probe.json, .recomp.json   disc identity from the scaffold's probe
 ├── framework_pins.txt             scaffold snapshot of the framework pins
-├── mods/preloaded/                option packages (Smooth Motion)
+├── mods/preloaded/                option packages (Smooth Motion, Widescreen)
 ├── assets/                        the app icon
 ├── packaging/                     player instructions and packaging files
 ├── scripts/                       release packaging scripts from the template
-├── src/                           this port's own code (Smooth Motion)
+├── src/                           this port's own code (Smooth Motion, Widescreen)
 ├── tests/                         tests that need no disc
 ├── tools/sync_symbols.py          updates psx_symbols.h from symbols.toml
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)

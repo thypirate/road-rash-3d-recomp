@@ -1,0 +1,39 @@
+format_version = 5
+id = "rr3d.enhancement.widescreen"
+version = "1.0.0"
+name = "Widescreen"
+author = "road-rash-3d-recomp"
+description = "Shows more at the sides in races. Menus and movies stay 4:3."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SLUS-00524"
+
+[[feature]]
+id = "widescreen"
+name = "Widescreen"
+description = "Shows more at the sides in races. Menus and movies stay 4:3."
+group = "Video"
+default_enabled = true
+
+[[option]]
+feature = "widescreen"
+id = "aspect"
+label = "Aspect ratio"
+description = "4:3 is the original view. 16:9 shows more at the sides."
+group = "Video"
+type = "choice"
+default = "16_9"
+
+[[option.choice]]
+value = "4_3"
+label = "4:3 (original)"
+
+[[option.choice]]
+value = "16_9"
+label = "16:9 (default)"
+
+[[plugin]]
+feature = "widescreen"
+id = "rr3d.widescreen"

@@ -35,6 +35,8 @@ On 30 December 2026:
   same screens, same files in the same order.
 - No code of the game's EXE runs interpreted, checked in a chain of race, results, movie, second race and results.
 - Smooth Motion is built and on by default. The owner's test ride (course 1, visible window, 4x) stayed at 60.
+- Widescreen 16:9 is built and on by default. Tested in hidden runs on levels 1 to 3, and
+  the owner rode course 1 with it. 21:9 is not built.
 - Not tested: a whole game played by a person, sound by ear, Big Game mode, saving and loading a game, Linux
   and macOS. No build kit and no release.
 
@@ -61,6 +63,30 @@ On 30 December 2026:
 clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
   tests/rr3d_smooth_test.c src/rr3d_smooth.c -o build-win/rr3d_smooth_test.exe
 build-win/rr3d_smooth_test.exe
+```
+
+## Widescreen
+
+`src/rr3d_widescreen.c` (plugin), option package `rr3d.enhancement.widescreen`: `16_9` (default) or `4_3`. The
+framework draws the wider picture; the plugin and `[widescreen.cull]` in `game.toml` widen the game's own side tests.
+
+- **When it is wide:** from the first sky of a race picture (0x80021E08) until the game clears the screen for another
+  one (0x8003B7A0). Pause and the still picture after the finish stay wide. A savestate load or a reset starts at 4:3,
+  so a savestate made in the pause menu shows 4:3 until the race goes on.
+- **Road:** two tests drop whole pieces (0x80030980, 0x80030B44). The hand-written routine 0x800100E4 marks each corner
+  as left or right of the 4:3 picture; without the hook at 0x80024EFC, faces at the edges are missing.
+- **Sky, clouds and painted hills** end at the 4:3 width in the original. The plugin widens or repeats them.
+- The hills are MDEC-compressed. The framework takes a picture with MDEC data for a movie and shows it at 4:3, so the
+  plugin calls `psx_mod_set_world_scene_uses_mdec(1)`. It needs psxrecomp PR #71 or later.
+- A gap beside a near hill on course 2 is in the original too, also at 4:3.
+- A change of the hook or cull lists in `game.toml` needs `generate` and a rebuild. `RR3D_WIDESCREEN=16:9` or `4:3`
+  overrides the option for test runs. The debug command `mod_cmd` with the name `rr3d_widescreen` shows the state.
+- Test without the disc, in the project folder:
+
+```bash
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_widescreen_test.c src/rr3d_widescreen.c -o build-win/rr3d_widescreen_test.exe
+build-win/rr3d_widescreen_test.exe
 ```
 
 ## Disc facts
@@ -151,7 +177,7 @@ sides, because the pads are read at different ticks: compare at the same race cl
   `psx_symbols.h` comes from `tools/sync_symbols.py` and `symbols.toml`.
 - `generated/` (gitignored): recompiled game C, produced locally from the player's own disc. Never committed, never
   hand-edited.
-- `mods/preloaded/`: option packages, now `rr3d.enhancement.smooth-motion`.
+- `mods/preloaded/`: option packages, `rr3d.enhancement.smooth-motion` and `rr3d.enhancement.widescreen`.
 - `src/`: this port's own code. `tests/`: tests that need no disc.
 - `assets/`: the app icon. `packaging/`: packaging files and player instructions. `scripts/`: release
   packaging scripts from the template, not used yet.
@@ -170,7 +196,7 @@ sides, because the pads are read at different ticks: compare at the same race cl
   here.
 - **Evidence over inference.** A finding cites an address plus a debug-server observation or a disassembly
   reference; mark each line O (observed) or I (inferred). Anything else is an open question.
-- **Same feel.** Stable and complete first. Then widescreen, 16:9 before 21:9, and other options, each with a switch
+- **Same feel.** Stable and complete first. Then 21:9, only with clean edges, and other options, each with a switch
   back to the original look. No longer view distance: it would collide with the painted hills. 60 fps is the limit: no
   faster mode. No change to how the bikes handle. No new effects, no AI art or upscales, no new models, no official
   art (logo, cover, box art) in the repo, README or kits, no online play, no two-player mode.
