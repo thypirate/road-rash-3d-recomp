@@ -17,6 +17,7 @@
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "pgxp.h"
+#include "rr3d_geometry.h"
 
 #define ID "rr3d.geometry"
 #define MODE 0x8010F640u    /* byte: 1 = a race runs */
@@ -157,6 +158,7 @@ static PGXPNativeWord s_face[4]; /* corners of the face in work */
 static int s_face_count;         /* how many of them are known */
 
 static int by_hand(void) { return s_by_hand; }
+int rr3d_geometry_on(void) { return s_on; }
 
 static int capture(const uint32_t* from, PGXPNativeWord* words, int count) {
     uint32_t values[4];

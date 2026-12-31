@@ -13,8 +13,15 @@
  * the finest one at every distance. So that nothing overflows, a far car is drawn with a matrix and a position that are
  * 16 times smaller: the picture is the same, and the lost accuracy is far below a pixel at that distance.
  *
- * More faces need more drawing memory, a ring of 103,948 bytes. When one picture comes close to that, the limits of the
- * game come back until there is room again. This is drawing only: the race does not use the tables. */
+ * The road and the land beside it come in pieces with two versions too. The detailed one has the roofs, the signs and
+ * the coloured trees; the coarse one lacks them. The game takes the detailed version only up to 9,600 units (157 m) and
+ * for the three nearest pieces, so whole streets pop in. "Detailed" takes it for every piece in view. The textures of
+ * the detailed version have only five places in video memory. They go to the nearest pieces; a piece that gets none
+ * stays coarse.
+ *
+ * More faces need more drawing memory, a ring of 103,948 bytes. When one picture comes close to that, the farthest
+ * piece of the road becomes coarse, then the next one. If three are left and that is not enough, the limits of the game
+ * come back until there is room again. This is drawing only: the race does not use the tables. */
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -56,12 +63,21 @@ static const struct {
 #define DRAWING_FREE 0x21758u
 #define RING_BYTES 103948u
 #define FULL_FROM 100000u /* bytes in one picture; one that does not fit is drawn in two parts, in the wrong order */
-#define ROOM_BELOW 70000u /* lower by more than the detailed versions add, so the limits do not flip to and fro */
+#define ROOM_BELOW 65000u /* lower by more than the detailed versions add, so the limits do not flip to and fro */
 
-static atomic_int s_want;             /* the option; the debug server and the menu change it on another thread */
-static atomic_int s_full;             /* the drawing memory is nearly full: use the limits of the game */
-static atomic_uint s_most, s_retreats; /* for the debug command */
-static uint32_t s_free_before;        /* first free byte at the picture before; 0 = unknown */
+#define PIECE_ROOM_BELOW 85000u /* room for one more detailed piece of the road; one needs about 10,000 bytes */
+#define SETTLE 4                /* pictures until the size shows the last change */
+#define ALL_PIECES 12           /* the longest list of pieces in view */
+#define GAME_PIECES 3           /* the game: this many pieces can be detailed */
+
+static atomic_int s_want;              /* the option; the debug server and the menu change it on another thread */
+static atomic_int s_full;              /* the drawing memory is nearly full: use the limits of the game */
+static atomic_int s_pieces = ALL_PIECES; /* "Detailed": this many pieces can be detailed */
+static int s_shown, s_settle;          /* detailed pieces in the picture before; pictures to wait */
+static uint32_t s_free_before;         /* first free byte at the picture before; 0 = unknown */
+/* for the debug command: largest picture, steps back, pieces without a place for their textures, pictures with less
+ * than "Detailed" gives */
+static atomic_uint s_most, s_retreats, s_coarse, s_reduced;
 
 static void measure(void) {
     const uint32_t at = psx_mod_read_word(psx_mod_read_word(DRAWING_POINTER) + DRAWING_FREE);
@@ -70,9 +86,81 @@ static void measure(void) {
     const uint32_t used = at >= before ? at - before : at + RING_BYTES - before;
     if (used > RING_BYTES) return; /* the picture before is unknown (0) */
     if (used > s_most) s_most = used;
-    if (used > FULL_FROM && !s_full) { s_full = 1; s_retreats++; }
-    else if (used < ROOM_BELOW) s_full = 0;
+    if (s_want && (s_full || s_pieces < ALL_PIECES)) s_reduced++;
+    if (s_settle) { s_settle--; return; }
+    if (used > FULL_FROM && !s_full) {
+        if (s_shown > GAME_PIECES) s_pieces = s_shown - 1;
+        else s_full = 1;
+        s_retreats++;
+        s_settle = SETTLE;
+    } else if (used < ROOM_BELOW && s_full) {
+        s_full = 0;
+        s_settle = SETTLE;
+    } else if (used < PIECE_ROOM_BELOW && !s_full && s_pieces < ALL_PIECES) {
+        s_pieces++;
+        s_settle = SETTLE;
+    }
 }
+
+/* ---- pieces of the road ---- */
+
+#define PIECES 0x800D84D0u     /* 32 places of 128 bytes */
+#define PIECE_LIST 0x80111460u /* the pieces in view, the nearest first: numbers of places, -1 = none */
+#define PIECE_COUNT 0x800C1A30u
+#define PART_FLAGS 52u        /* four bits for each part of a piece */
+#define DETAILED 0x22222222u  /* the bit "detailed version" of every part */
+#define TEXTURES 76u          /* the keys of up to three textures of the detailed version, -1 = none */
+#define TEXTURE_PLACES 5u     /* this many of them fit into video memory */
+
+static int far_road(void) { return s_want && !s_full; }
+
+/* 0x80030F40: $v0 = this part of a piece is near enough */
+static void road_near(struct CPUState* cpu, uint32_t a) {
+    (void)a;
+    if (far_road()) cpu->gpr[2] = 1;
+}
+/* 0x80030F48: $v0 = fewer pieces than allowed are detailed so far ($s4) */
+static void road_count(struct CPUState* cpu, uint32_t a) {
+    (void)a;
+    cpu->gpr[2] = (int32_t)cpu->gpr[20] < (far_road() ? s_pieces : GAME_PIECES);
+}
+/* 0x8002ED3C: $v0 = piece $s2 of the list gets its textures into video memory. The game: only the first three */
+static void road_textures(struct CPUState* cpu, uint32_t a) {
+    (void)a;
+    cpu->gpr[2] = far_road() || (int32_t)cpu->gpr[18] < GAME_PIECES;
+}
+/* 0x8002ECDC, before that: the game frees the place of a texture only when no detailed piece in view uses it. So a far
+ * piece could keep a place that a nearer one needs. The places go to the nearest pieces first; a piece whose textures
+ * do not all fit stays coarse. */
+static void road_places(struct CPUState* cpu, uint32_t a) {
+    (void)cpu; (void)a;
+    s_shown = 0;
+    if (!far_road()) return;
+    uint32_t taken[TEXTURE_PLACES], used = 0;
+    uint32_t count = psx_mod_read_word(PIECE_COUNT);
+    if (count > ALL_PIECES) count = ALL_PIECES;
+    for (uint32_t i = 0; i < count; i++) {
+        const uint32_t place = psx_mod_read_word(PIECE_LIST + i * 4u);
+        if (place >= 32u) continue;
+        const uint32_t piece = PIECES + place * 128u, flags = psx_mod_read_word(piece + PART_FLAGS);
+        if (!(flags & DETAILED)) continue;
+        uint32_t with = used;
+        int fits = 1;
+        for (uint32_t t = 0; t < 3u; t++) {
+            const uint32_t key = psx_mod_read_word(piece + TEXTURES + t * 4u);
+            uint32_t k = 0;
+            if (key == 0xFFFFFFFFu) continue;
+            while (k < with && taken[k] != key) k++;
+            if (k < with) continue;
+            if (with == TEXTURE_PLACES) { fits = 0; break; }
+            taken[with++] = key;
+        }
+        if (fits) { used = with; s_shown++; continue; }
+        psx_mod_write_word(piece + PART_FLAGS, flags & ~DETAILED);
+        s_coarse++;
+    }
+}
+
 /* 0x80021E08, the sky: the first thing a race picture draws. A savestate can hold the limits of the other choice, so
  * both choices write their limits. */
 static void race_picture(struct CPUState* cpu, uint32_t a) {
@@ -118,13 +206,15 @@ static void forget(void) {
     s_far_car = 0;
     s_free_before = 0;
     s_full = 0;
+    s_pieces = ALL_PIECES;
+    s_settle = 0;
 }
 static void choose(void) {
     s_want = psx_mod_option_bool(!psx_mod_option_is("distant_models", "original"), "RR3D_MODELS");
 }
 static void activate(void) {
     forget();
-    s_most = s_retreats = 0;
+    s_most = s_retreats = s_coarse = s_reduced = 0;
     choose();
 }
 static int option_changed(const char* option_id, const char* value) {
@@ -136,8 +226,9 @@ static int command(const char* args, char* reply, int cap) {
     if (args && !strcmp(args, "on")) s_want = 1;
     if (args && !strcmp(args, "off")) s_want = 0;
     if (!reply || cap <= 0) return 0;
-    const int n = snprintf(reply, (size_t)cap, "{\"detailed\":%d,\"full\":%d,\"most\":%u,\"retreats\":%u}", (int)s_want,
-                           (int)s_full, (unsigned)s_most, (unsigned)s_retreats);
+    const int n = snprintf(reply, (size_t)cap, "{\"detailed\":%d,\"full\":%d,\"most\":%u,\"retreats\":%u,\"coarse\":%u,"
+                           "\"pieces\":%d,\"reduced\":%u}", (int)s_want, (int)s_full, (unsigned)s_most,
+                           (unsigned)s_retreats, (unsigned)s_coarse, (int)s_pieces, (unsigned)s_reduced);
     return n < cap ? n : cap - 1;
 }
 
@@ -149,4 +240,8 @@ PSX_MOD_CONSTRUCTOR(rr3d_register_models) {
     (void)psx_mod_register_function_entry_plugin(ID, 0x80021E08u, race_picture);
     (void)psx_mod_register_instruction_plugin(ID, 0x80024910u, 0x8C420000u, object_matrix);
     (void)psx_mod_register_instruction_plugin(ID, 0x800318F0u, 0x24420001u, object_depth);
+    (void)psx_mod_register_instruction_plugin(ID, 0x80030F40u, 0x1040000Fu, road_near);
+    (void)psx_mod_register_instruction_plugin(ID, 0x80030F48u, 0x1040000Du, road_count);
+    (void)psx_mod_register_function_entry_plugin(ID, 0x8002ECDCu, road_places);
+    (void)psx_mod_register_instruction_plugin(ID, 0x8002ED3Cu, 0x10400017u, road_textures);
 }

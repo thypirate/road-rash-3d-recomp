@@ -45,8 +45,7 @@ static PSXModCommandFn debug;
 static PSXModActivationCallback g_activate, g_loaded;
 static PSXModOptionChangedCallback g_changed;
 static PSXModFunctionEntryCallback g_picture;
-static uint32_t g_address;
-static PSXModFunctionEntryCallback g_matrix, g_depth;
+static PSXModFunctionEntryCallback g_matrix, g_depth, g_near, g_count, g_textures, g_places;
 static int g_named; /* the plugin registers itself before main */
 static int id_ok(const char* id) { return !strcmp(id, "rr3d.models") && ++g_named; }
 int psx_mod_register_command(const char* n, PSXModCommandFn f) {
@@ -60,13 +59,16 @@ int psx_mod_register_option_changed_plugin(const char* id, PSXModOptionChangedCa
     return id_ok(id);
 }
 int psx_mod_register_function_entry_plugin(const char* id, uint32_t a, PSXModFunctionEntryCallback f) {
-    g_address = a;
-    g_picture = f;
+    if (a == 0x80021E08u) g_picture = f;
+    if (a == 0x8002ECDCu) g_places = f;
     return id_ok(id);
 }
 int psx_mod_register_instruction_plugin(const char* id, uint32_t a, uint32_t word, PSXModFunctionEntryCallback f) {
     if (a == 0x80024910u && word == 0x8C420000u) g_matrix = f; /* lw $v0, 0($v0) */
     if (a == 0x800318F0u && word == 0x24420001u) g_depth = f;  /* addiu $v0, $v0, 1 */
+    if (a == 0x80030F40u && word == 0x1040000Fu) g_near = f;     /* beq $v0, $zero: this part is too far */
+    if (a == 0x80030F48u && word == 0x1040000Du) g_count = f;    /* beq $v0, $zero: enough detailed pieces */
+    if (a == 0x8002ED3Cu && word == 0x10400017u) g_textures = f; /* beq $v0, $zero: enough pieces with textures */
     return id_ok(id);
 }
 
@@ -112,7 +114,7 @@ static int tables_are_original(void) {
     return 1;
 }
 static int is(const char* text) {
-    char reply[128];
+    char reply[192];
     debug("", reply, sizeof reply);
     return strstr(reply, text) != NULL;
 }
@@ -201,7 +203,6 @@ static void far_cars(void) {
 }
 static void option(void) {
     reset();
-    CHECK(g_address == 0x80021E08u, "hook address");
     picture();
     CHECK(!tables_are_original(), "detailed is the default");
     g_writes = 0;
@@ -245,12 +246,16 @@ static void memory(void) {
     CHECK(!tables_are_original(), "100,000 bytes are the limit");
     picture_of(100001);
     CHECK(tables_are_original() && is("\"full\":1") && is("\"retreats\":1"), "nearly full: limits of the game");
-    picture_of(70000);
+    for (int i = 0; i < 4; i++) picture_of(64999);
+    CHECK(tables_are_original(), "four pictures until the size counts again");
+    picture_of(65000);
     CHECK(tables_are_original(), "not enough room yet");
     picture_of(102000);
-    CHECK(is("\"retreats\":1"), "one retreat is counted once");
-    picture_of(69999);
-    CHECK(!tables_are_original() && is("\"full\":0"), "room again");
+    CHECK(is("\"retreats\":1") && is("\"reduced\":6"), "one retreat is counted once, and its pictures");
+    picture_of(64999);
+    CHECK(!tables_are_original() && is("\"full\":0") && is("\"pieces\":12"), "room again");
+    for (int i = 0; i < 4; i++) picture_of(100001);
+    CHECK(!tables_are_original(), "four pictures again");
     picture_of(103948); /* the same address again: nothing or a whole ring, and nothing is the likely one */
     CHECK(!tables_are_original(), "no bytes");
     picture_of(101000);
@@ -263,14 +268,140 @@ static void memory(void) {
     CHECK(!tables_are_original(), "an address outside the ring is no size");
 }
 
+/* ---- pieces of the road ---- */
+#define PIECES 0x800D84D0u
+#define LIST 0x80111460u
+#define COUNT 0x800C1A30u
+#define NONE 0xFFFFFFFFu
+static uint32_t ask(PSXModFunctionEntryCallback hook, int reg, uint32_t value, uint32_t answer) {
+    memset(&g_cpu, 0, sizeof g_cpu);
+    g_cpu.gpr[2] = answer;
+    g_cpu.gpr[reg] = value;
+    hook(&g_cpu, 0);
+    return g_cpu.gpr[2];
+}
+static void piece(uint32_t at, uint32_t place, uint32_t flags, uint32_t a, uint32_t b, uint32_t c) {
+    const uint32_t p = PIECES + place * 128u;
+    psx_mod_write_word(LIST + at * 4u, place);
+    psx_mod_write_word(p + 52u, flags);
+    psx_mod_write_word(p + 76u, a);
+    psx_mod_write_word(p + 80u, b);
+    psx_mod_write_word(p + 84u, c);
+}
+static uint32_t flags_of(uint32_t place) { return psx_mod_read_word(PIECES + place * 128u + 52u); }
+static void street(void) {
+    piece(0, 31, 0x0000BBB3u, 1, 2, NONE);
+    piece(1, 0, 0x33333333u, 2, NONE, 3);
+    psx_mod_write_word(LIST + 8u, NONE);
+    piece(3, 7, 0x00001111u, 90, 91, 92);  /* coarse: needs no place */
+    piece(4, 9, 0x00000030u, 4, 2, NONE);
+    piece(5, 12, 0xF7777777u, 5, 6, NONE); /* one place is left, it needs two */
+    piece(6, 3, 0x20000000u, 3, 7, NONE);  /* farther, but one place is enough */
+    piece(7, 4, 0x00000003u, 10, NONE, NONE);
+    piece(8, 5, 0x00000002u, NONE, NONE, NONE);
+    piece(9, 6, 0x00000002u, 1, 4, 7);
+    piece(10, 8, 0x00000333u, 1, 2, 8);
+    piece(11, 10, 0x00000333u, 9, 9, 9);
+    piece(12, 11, 0x00000333u, 9, 9, 9);   /* behind the end of the longest list */
+    psx_mod_write_word(COUNT, 13);
+}
+static void road(void) {
+    reset();
+    picture();
+    CHECK(ask(g_near, 3, 60000, 0) == 1 && ask(g_near, 3, 9599, 1) == 1, "detailed: every distance");
+    for (uint32_t n = 0; n < 12u; n++) {
+        CHECK(ask(g_count, 20, n, n < 3u) == 1, "detailed: every piece");
+        CHECK(ask(g_textures, 18, n, n < 3u) == 1, "detailed: textures for every piece");
+    }
+    street();
+    g_places(&g_cpu, 0);
+    CHECK(flags_of(31) == 0x0000BBB3u && flags_of(0) == 0x33333333u, "the nearest pieces keep their places");
+    CHECK(flags_of(7) == 0x00001111u, "a coarse piece takes no place");
+    CHECK(flags_of(9) == 0x00000030u, "a shared texture takes one place");
+    CHECK(flags_of(12) == 0xD5555555u, "no place for both textures: coarse, the other bits stay");
+    CHECK(flags_of(3) == 0x20000000u, "the piece behind it gets the last place");
+    CHECK(flags_of(4) == 0x00000001u, "no place left");
+    CHECK(flags_of(5) == 2u && flags_of(6) == 2u, "no textures, or all of them there already");
+    CHECK(flags_of(8) == 0x00000111u && flags_of(10) == 0x00000111u, "two more without a place");
+    CHECK(flags_of(11) == 0x00000333u, "the list has twelve entries at most");
+    CHECK(is("\"coarse\":4"), "counted for the debug command");
+    street();
+    psx_mod_write_word(COUNT, 5);
+    g_places(&g_cpu, 0);
+    CHECK(flags_of(12) == 0xF7777777u, "pieces behind the end of the list stay");
+    street();
+    psx_mod_write_word(LIST, 32); /* no such place: the data behind the table does not count */
+    psx_mod_write_word(PIECES + 32u * 128u + 52u, 0x33333333u);
+    psx_mod_write_word(PIECES + 32u * 128u + 76u, 77);
+    g_places(&g_cpu, 0);
+    CHECK(flags_of(12) == 0xF7777777u, "an entry outside the table is skipped");
+    for (int full = 0; full < 2; full++) {
+        reset();
+        g_at = 0;
+        picture();
+        if (full) picture_of(100001);
+        else debug("off", NULL, 0);
+        CHECK(ask(g_near, 3, 9599, 1) == 1 && ask(g_near, 3, 9600, 0) == 0, "original: the distance of the game");
+        for (uint32_t n = 0; n < 12u; n++) {
+            CHECK(ask(g_count, 20, n, n < 3u) == (n < 3u), "original: three pieces");
+            CHECK(ask(g_textures, 18, n, n < 3u) == (n < 3u), "original: textures for three pieces");
+        }
+        street();
+        g_places(&g_cpu, 0);
+        CHECK(flags_of(12) == 0xF7777777u && flags_of(4) == 3u, "original: the game gives out the places");
+    }
+}
+
+/* Many pieces in view and a full memory: the farthest piece becomes coarse first. */
+static int detailed_pieces(void) {
+    psx_mod_write_word(COUNT, 6);
+    int shown = 0;
+    for (uint32_t n = 0; n < 6u; n++) {
+        const int on = ask(g_count, 20, (uint32_t)shown, 1) == 1;
+        piece(n, n, on ? 3u : 1u, 1, NONE, NONE);
+        shown += on;
+    }
+    g_places(&g_cpu, 0);
+    return shown;
+}
+static int after(uint32_t bytes, int pictures) {
+    int n = 0;
+    while (pictures--) { picture_of(bytes); n = detailed_pieces(); }
+    return n;
+}
+static void step_by_step(void) {
+    reset();
+    g_at = 0;
+    picture_of(0);
+    CHECK(after(90000, 1) == 6, "six pieces");
+    CHECK(after(100001, 1) == 5 && is("\"pieces\":5"), "nearly full: the farthest piece first");
+    CHECK(after(100001, 4) == 5, "four pictures until the size counts again");
+    CHECK(after(100001, 1) == 4 && after(100001, 5) == 3 && !tables_are_original(), "down to three");
+    CHECK(after(100001, 5) == 3 && tables_are_original() && is("\"retreats\":4"), "then the limits of the game");
+    CHECK(ask(g_near, 3, 9600, 0) == 0, "with its distance");
+    (void)after(84999, 9);
+    CHECK(is("\"full\":1") && is("\"pieces\":3"), "no piece comes back before the models");
+    CHECK(after(64999, 5) == 3 && !tables_are_original() && is("\"pieces\":3"), "room: the models first");
+    CHECK(after(85000, 9) == 3, "85,000 bytes are no room for a piece");
+    CHECK(after(84999, 1) == 4 && after(84999, 4) == 4 && after(84999, 1) == 5, "then one piece after the other");
+    CHECK(after(84999, 100) == 6 && is("\"pieces\":12"), "up to the whole list");
+    (void)after(100001, 1);
+    g_loaded();
+    CHECK(detailed_pieces() == 6, "a savestate starts anew");
+    debug("off", NULL, 0);
+    CHECK(detailed_pieces() == 3, "original: three pieces");
+}
+
 int main(void) {
-    CHECK(g_named == 7, "seven registrations under the right names");
-    CHECK(g_matrix && g_depth, "both places in the drawing code, with their instructions");
-    if (!g_matrix || !g_depth) return 1;
+    CHECK(g_named == 11, "eleven registrations under the right names");
+    CHECK(g_picture && g_places && g_matrix && g_depth && g_near && g_count && g_textures, "every place in the game");
+    if (!g_picture || !g_places || !g_matrix || !g_depth || !g_near || !g_count || !g_textures) return 1;
     versions();
     far_cars();
     option();
+    road();
     memory();
+    step_by_step();
     printf("%d checks, %d failed\n", g_checks, g_failures);
     return g_failures != 0;
 }
