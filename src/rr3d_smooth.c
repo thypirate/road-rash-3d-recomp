@@ -9,7 +9,8 @@
  *   - the turn between gets no time and reads no pads. It prepares the picture of the step itself.
  * So the race steps as in the original, aiming for 30 steps a second. Steps of one refresh caused more crashes.
  * More pictures need a faster CPU and GPU than the PS1 has. Only races use them. Menus keep normal speed.
- * Things that step once a picture, whatever the time (wheels, smoke, HUD), hold still in the turn between. */
+ * Things that step once a picture, whatever the time (smoke, HUD), hold still in the turn between. Wheels take half of
+ * their step in each of the two turns. src/rr3d_riders.c smooths the riders. */
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -18,6 +19,7 @@
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "rr3d_blend.h"
+#include "rr3d_smooth.h"
 
 #define ID "rr3d.smooth"
 
@@ -64,6 +66,7 @@ static uint8_t s_before[OBJECTS_HI - OBJECTS_LO]; /* the objects before the step
 static uint32_t s_undo[UNDO_MAX][2], s_undos;     /* address and real value */
 static uint32_t s_time_kept, s_clock_kept, s_sound_kept;
 static int s_halfway, s_clock_held, s_sound_held;
+static int s_wheels_halfway; /* the last step had a halfway picture, so the wheels take their step in two halves */
 #define SMOKE_FIRST_WORD 11u /* words of a smoke record that move; the words before belong to the game's lists */
 #define SMOKE_END_WORD 45u
 static uint32_t s_smoke, s_smoke_kept[SMOKE_END_WORD], s_smoke_random = 1;
@@ -72,6 +75,7 @@ static atomic_ullong s_pictures, s_betweens, s_cuts, s_blends;
 static uint32_t rd(uint32_t a) { return psx_mod_read_word(a); }
 static void wr(uint32_t a, uint32_t v) { psx_mod_write_word(a, v); }
 static int racing(void) { return psx_mod_read_byte(MODE) == 1u && psx_mod_read_byte(WARM_UP) == 0u; }
+int rr3d_smooth_active(void) { return s_on && racing(); }
 
 static void fast(int on) {
     psx_mod_set_guest_cycle_scale_gate(on);
@@ -102,6 +106,12 @@ static void half_points(uint32_t a, uint32_t n) {
         if (!rr3d_near(before, now)) continue;
         for (uint32_t i = 0; i < 3; i++) put(a + i * 4u, (uint32_t)rr3d_half(before[i], now[i]));
     }
+}
+int32_t rr3d_shown_word(uint32_t a) {
+    int32_t before, now;
+    if (!s_halfway) return (int32_t)rd(a);
+    words(a, 1, &before, &now);
+    return rr3d_half(before, now);
 }
 /* 1 = halfway, 0 = did not move, -1 = a cut */
 static int half_object(uint32_t o) {
@@ -151,6 +161,7 @@ static void after_tick(struct CPUState* cpu, uint32_t a) {
 static void before_step(struct CPUState* cpu, uint32_t a) {
     (void)cpu; (void)a;
     put_back();
+    rr3d_riders_drawn();
     s_on = s_want;
     s_stepped = s_on && !s_between && racing() && rd(ELAPSED) != 0u;
     if (s_stepped) memcpy(s_before, memory_get_ram_ptr() + (OBJECTS_LO & 0x1FFFFFu), sizeof s_before);
@@ -159,6 +170,7 @@ static void before_step(struct CPUState* cpu, uint32_t a) {
 static void prepare(struct CPUState* cpu, uint32_t a) {
     (void)cpu; (void)a;
     int32_t before, now;
+    if (!s_between) s_wheels_halfway = 0;
     if (!s_stepped || !racing()) { s_stepped = 0; return; }
     words(CAMERA + CAMERA_VIEW, 1, &before, &now);
     if (before != now || half_object(CAMERA) < 0) { s_cuts++; return; } /* another view: show it at once */
@@ -172,15 +184,17 @@ static void prepare(struct CPUState* cpu, uint32_t a) {
         }
     words(CAMERA + CAMERA_HEADING, 1, &before, &now);
     put(CAMERA + CAMERA_HEADING, ((uint32_t)now & 0xFFFF0000u) | rr3d_half_heading((uint32_t)before, (uint32_t)now));
-    s_halfway = 1;
+    s_halfway = s_wheels_halfway = 1;
 }
 /* 0x80091B98 to 0x80023AEC, the poses of the riders: they follow the race clock */
 static void poses(struct CPUState* cpu, uint32_t a) {
     (void)cpu; (void)a;
-    if (!s_halfway) return;
-    s_clock_kept = rd(RACE_CLOCK);
-    s_clock_held = 1;
-    wr(RACE_CLOCK, s_clock_kept - rd(ELAPSED) / 2u);
+    if (s_halfway) {
+        s_clock_kept = rd(RACE_CLOCK);
+        s_clock_held = 1;
+        wr(RACE_CLOCK, s_clock_kept - rd(ELAPSED) / 2u);
+    }
+    rr3d_riders_picture();
 }
 /* First call after rider poses, before the next use of race time. */
 static void poses_end(struct CPUState* cpu, uint32_t a) {
@@ -211,18 +225,22 @@ static int random_number(struct CPUState* cpu, uint32_t a) {
     cpu->gpr[2] = s_smoke_random >> 16 & 0x7FFFu;
     return 1;
 }
-/* 0x800234CC, a wheel: takes 44 * (speed / 4) off the angle in the top 15 bits. Add it first. */
+/* 0x800234CC, a wheel: takes 44 * (speed / 4) off the angle in the top 15 bits. Two turns draw one step: first the
+ * halfway picture (in the turn between), then the picture of the step. Add half of it back in each of them; it is an
+ * even number. Without a halfway picture the wheel waits for the second one. */
 static void wheel(struct CPUState* cpu, uint32_t a) {
     (void)a;
     const uint32_t w = cpu->gpr[4];
-    if (!s_between || psx_mod_read_half(rd(w) + 24u) != WHEEL_TYPE) return;
-    wr(w + 40u, rd(w + 40u) + (44u * (uint32_t)((int32_t)rd(w + 504u) >> 2) << 17));
+    if (!(s_between || s_wheels_halfway) || psx_mod_read_half(rd(w) + 24u) != WHEEL_TYPE) return;
+    const int32_t step = 44 * ((int32_t)rd(w + 504u) >> 2);
+    wr(w + 40u, rd(w + 40u) + ((uint32_t)(s_wheels_halfway ? step / 2 : step) << 17));
 }
 /* 0x8001C0CC, the HUD: the 3D scene is drawn */
 static void hud(struct CPUState* cpu, uint32_t a) {
     (void)cpu; (void)a;
     smoke_back();
     put_back();
+    rr3d_riders_drawn();
     if (s_between) wr(HUD_COUNT, rd(HUD_COUNT) - 1u);
 }
 /* 0x8001D3A0, HUD parts that slide in and out; $a1 = a new request */
@@ -259,7 +277,8 @@ static void refresh(void) { if (!racing()) fast(0); }
  * the halfway places: at most one refresh behind.) */
 static void forget(void) {
     s_undos = 0; s_smoke = 0;
-    s_stepped = s_between = s_halfway = s_clock_held = s_sound_held = 0;
+    s_stepped = s_between = s_halfway = s_wheels_halfway = s_clock_held = s_sound_held = 0;
+    rr3d_riders_forget();
 }
 /* A successful load restores the CPU gate (possibly mid-swap), but not the GPU scale. */
 static void loaded(void) {
@@ -286,12 +305,13 @@ static int command(const char* args, char* reply, int cap) {
     if (args && !strcmp(args, "on")) s_want = 1;
     if (args && !strcmp(args, "off")) s_want = 0;
     if (!reply || cap <= 0) return 0;
-    int n = snprintf(reply, (size_t)cap, "{\"on\":%d,\"pictures\":%llu,\"between\":%llu,\"cuts\":%llu,\"blends\":%llu}",
-                    s_on, s_pictures, s_betweens, s_cuts, s_blends);
+    int n = snprintf(reply, (size_t)cap, "{\"on\":%d,\"pictures\":%llu,\"between\":%llu,\"cuts\":%llu,\"blends\":%llu,\"fades\":%llu}",
+                    s_on, s_pictures, s_betweens, s_cuts, s_blends, rr3d_riders_fades());
     return n < cap ? n : cap - 1;
 }
 
 PSX_MOD_CONSTRUCTOR(rr3d_register_smooth) {
+    rr3d_riders_register(ID);
     (void)psx_mod_register_command("rr3d_smooth", command);
     (void)psx_mod_register_activation_plugin(ID, activate);
     (void)psx_mod_register_option_changed_plugin(ID, option_changed);

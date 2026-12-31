@@ -23,8 +23,8 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 - **Whole races run** from the start to the results page. The screens and the order in which files load, up to the race
   start, are the same as in the Beetle PSX emulator.
 - **Smooth Motion**: races at 60 pictures a second. The original varies, usually from 22 to 28. The race itself still
-  steps 30 times a second, and a picture halfway between two steps is drawn. It is on by default; `Original` on the Mods
-  page switches it off.
+  steps 30 times a second, and a picture halfway between two steps is drawn. The movements of
+  riders and the turning wheels are smooth, too. It is on by default; `Original` on the Mods page switches it off.
 - **Widescreen 16:9**: races show more of the road, the hills and the sky at the sides. It is on by default; `4:3` on
   the Mods page brings back the original width. Menus and movies stay 4:3. A savestate made in the pause menu shows
   4:3 until the race goes on. 21:9 is not built.

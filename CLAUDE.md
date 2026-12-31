@@ -46,8 +46,8 @@ On 30 December 2026:
 
 ## Smooth Motion
 
-`src/rr3d_smooth.c` (plugin), `src/rr3d_blend.h` (calculations), option package `rr3d.enhancement.smooth-motion`:
-`smooth` (default) or `original`. The option can change during a race.
+`src/rr3d_smooth.c` (plugin), `src/rr3d_riders.c` (riders), `src/rr3d_blend.h` (calculations), option package
+`rr3d.enhancement.smooth-motion`: `smooth` (default) or `original`. The option can change during a race.
 
 - One turn of the race loop (from 0x8001F634) reads the pads, ticks the clock, draws the picture that the turn before
   prepared, steps the race (0x8001F140), prepares the next picture (from 0x80022464) and waits for the swap.
@@ -59,6 +59,13 @@ On 30 December 2026:
 - It needs `[timing] guest_cycle_scale` and a faster GPU, only while a race runs. The savestate holds the CPU gate,
   but not the GPU scale, so the plugin sets both after a load.
 - The race and the smoke use the same random numbers. The turn between two steps must not take one.
+- Riders: the game blends two poses of a clip only for the finest model, follows the lean in whole poses and starts a
+  new clip at once. The plugin blends every model, lets the lean follow softly and fades a jump out in 0.16 seconds.
+- The race must not see the smooth poses. The game works out its own pose first (0x80091928, called twice), and that is
+  put back after the drawing. For people on foot the game makes the collision box from the body and its offset before
+  that, so these two are never changed. A ride with steering keys on level 3 fails without this rule; one without keys
+  does not show it.
+- A wheel turns by half its step in each of the two pictures.
 - A change of `mod_function_entry_funcs` in `game.toml` needs `generate` and a rebuild. `RR3D_60FPS=0` or `1`
   overrides the option for test runs. The debug command `mod_cmd` with the name `rr3d_smooth` shows the counters.
 - Test without the disc, in the project folder:
@@ -67,6 +74,9 @@ On 30 December 2026:
 clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
   tests/rr3d_smooth_test.c src/rr3d_smooth.c -o build-win/rr3d_smooth_test.exe
 build-win/rr3d_smooth_test.exe
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_riders_test.c src/rr3d_riders.c -o build-win/rr3d_riders_test.exe
+build-win/rr3d_riders_test.exe
 ```
 
 ## Widescreen
