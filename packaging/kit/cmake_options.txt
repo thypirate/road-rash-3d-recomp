@@ -1,0 +1,15 @@
+# The flavor of every player build of Road Rash 3D Recompiled.
+# Build_From_Disc.cmd, build_from_disc.sh, codegen_setup.c, the kit cache and
+# release CI pass this file to psxrecomp_cli.py rebuild --cmake-options-file.
+#
+# Format: one option per line, no trailing comment. Platform lines stay last.
+-DPSX_EXECUTION_PROFILE=ENHANCED
+-DPSX_SDL_BACKEND=SDL3
+-DPSX_PGXP_VARIANT=OFF
+-DBUILD_TESTING=OFF
+# Mod features labelled channel = "developer" stay out of player builds.
+-DPSX_MOD_DEVELOPER_CHANNEL=OFF
+# Link-time optimisation can reduce CPU use during play.
+windows: -DPSX_RUNTIME_IPO=ON
+# A player links once, so keeping a ThinLTO cache would only use disk space.
+windows: -DPSX_THINLTO_CACHE=OFF

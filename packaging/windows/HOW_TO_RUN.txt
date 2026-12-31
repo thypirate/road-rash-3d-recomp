@@ -1,0 +1,63 @@
+Road Rash 3D Recompiled - Windows 10 or later (x64)
+
+1. Double-click Road_Rash_3D_Recompiled.exe or RoadRash3D.exe in the build
+   kit folder.
+2. If it asks for the disc, choose Road Rash 3D (USA).cue. Keep the .bin
+   beside it.
+3. Under BIOS, choose your SCPH1001.BIN if you have one. Otherwise, OpenBIOS
+   is used. If you add the BIOS after a build with OpenBIOS, the next start
+   takes a few minutes once. A window shows the progress.
+4. Press Play. Your choices are saved.
+
+Launcher settings (all five mods are on by default)
+  Settings > Display
+    Renderer: OpenGL by default. Only OpenGL is tested with this game.
+    Internal resolution: 1x through 32x. 4x is the default.
+    Fullscreen and the other display settings are in the launcher.
+
+  Mods > Smooth Motion
+    Frame rate: Smooth 60 fps by default or Original.
+
+  Mods > Widescreen
+    Aspect ratio: 16:9 by default, 4:3 (original) or 21:9.
+    Menus and movies stay 4:3.
+
+  Mods > Distant Models
+    Distant models: Detailed by default or Original.
+
+  Mods > Steady Geometry
+    Steady geometry: Steady by default or Original.
+
+  Mods > Analog Controls
+    Controls: Modern by default or Original.
+
+Controller (Controls: Modern)
+  Left stick: steer.
+  Right trigger: accelerate. Left trigger: brake.
+  Right stick up or down: accelerate or brake too.
+  Click the left stick: zoom back. Click the right stick: look back.
+  The D-pad and the other buttons work as on the console.
+  With manual gears (button layout Option 3), the triggers shift. Accelerate
+  and brake with the right stick there.
+  To remap: choose your input under Player 1 > Input, then Configure.
+
+Game menu
+  Press F10, or hold Select and click the left stick.
+
+Save states
+  Press F7 or Select + R1. The screen has 12 slots with pictures.
+  Save states load only in the build that made them.
+  Memory card saves always carry over.
+
+Back to the defaults
+  Delete settings.toml and mods\state.toml next to the exe.
+
+Updating
+  Save to the memory card first. Then build the new kit and copy your old
+  saves folder into it.
+
+Known
+  A save state made in the pause menu shows 4:3 until you resume the race.
+
+Not tested yet
+  The Software and Vulkan renderers and a full playthrough.

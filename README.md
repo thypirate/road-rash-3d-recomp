@@ -47,7 +47,8 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 - Most of this comes from automatic test runs without a visible window. The owner has also played part of one race,
   which stayed at 60 pictures a second. The first Big Game races, saving and loading work in those runs. **Not tested
   yet**: a whole game played by a person, winning a level, the sound by ear, Linux and macOS.
-- **No build kit and no release yet.**
+- **No release yet.** The build kit for players works on Windows. The Linux and macOS kits are packed, but nobody has
+  built or played them.
 
 # What is planned
 
@@ -58,7 +59,8 @@ and no two-player mode.
 
 # Build from source
 
-For development. On Windows, in Git Bash, with the retcomm `cmake-clang-v1` toolchain pack. There is no build kit yet.
+For development. On Windows, in Git Bash, with the retcomm `cmake-clang-v1` toolchain pack.
+Players use the build kit instead (`packaging/kit/BUILD_FROM_DISC.txt`).
 
 ```bash
 git submodule update --init --recursive
@@ -87,15 +89,16 @@ road-rash-3d-recomp/
 ├── mods/preloaded/                option packages (Smooth Motion, Widescreen, Distant Models, Steady Geometry,
 │                                  Analog Controls)
 ├── assets/                        the app icon
-├── packaging/                     player instructions and packaging files
-├── scripts/                       release packaging scripts from the template
+├── packaging/                     the build kit: its values, build options and player instructions
+├── scripts/                       build kit scripts (they start the shared ones in port-common/kit/) and a start check
+├── recomplauncher.json            profile for RecompLauncher
 ├── src/                           this port's own code (Smooth Motion, Widescreen, Distant Models, Steady Geometry,
 │                                  Analog Controls, the rows of the game menu)
 ├── tests/                         tests that need no disc
 ├── tools/sync_symbols.py          updates psx_symbols.h from symbols.toml
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
 ├── recomp-ui/                     the launcher (submodule: thypirate/recomp-ui fork)
-├── port-common/                   code shared by these ports: the menu (submodule: thypirate/psx-port-common)
+├── port-common/                   code shared by these ports: menu, build kit (submodule: thypirate/psx-port-common)
 ├── CMakeLists.txt                 build script
 ├── VERSION                        base version
 ├── LICENSE, LICENSE-PolyForm.md   the licenses

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Road Rash 3D Recompiled",
+  "repo": "thypirate/road-rash-3d-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Road Rash 3D (USA, SLUS-00524). Pick a .cue with its .bin beside it, or a .chd.",
+      "help": "The build checks the dump's checksum and refuses other versions.",
+      "formats": [{ "type": "file", "extensions": ["cue", "chd"] }],
+      "check": { "ids": ["SLUS-00524"] },
+      "dumps": [{ "name": "USA", "size": 610621536, "crc32": "942bafc6" }]
+    }
+  ],
+  "prepare": {
+    "program": ["RoadRash3D.exe", "build_from_disc.sh"],
+    "args": ["--prepare", "--disc={input:game}"],
+    "env": { "RETCOMM_DATA_HOME": "{data}/cache/retcomm", "CCACHE_DIR": "{data}/cache/ccache" },
+    "label": "Building the game from your disc (several minutes)",
+    "done": ["{install}/build-release/psxrecomp_prepared.txt"]
+  },
+  "start": {
+    "program": ["RoadRash3D.exe", "play.sh"],
+    "args": ["--disc", "{input:game}"]
+  },
+  "saves": ["{install}/saves/*.mcd"]
+}

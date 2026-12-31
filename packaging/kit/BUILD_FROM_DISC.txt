@@ -1,0 +1,88 @@
+Road Rash 3D Recompiled @VERSION@ - build kit (@PLATFORM@)
+
+Use your own Road Rash 3D disc (USA, SLUS-00524).
+This kit builds the game on your computer. It includes no game data,
+recompiled game code or Sony BIOS. It uses OpenBIOS by default.
+
+Before you start
+  - Use a BIN + CUE dump. Keep the .cue and .bin files together.
+    Choose the .cue when asked.
+    The build checks the disc checksum and refuses other dumps.
+  - If you have your own SCPH-1001 BIOS dump, you can use it instead.
+  - Allow about 3 GB of free disk space.
+  - The build took 2 to 3 minutes on a fast Windows PC (16 threads).
+    Slower PCs, Linux and macOS need longer.
+  - Only the Windows build has been played. Linux and macOS are untested.
+
+Windows, quick start
+  1. Extract to a short folder such as C:\RoadRash (Windows limits paths to 260
+     characters and the build nests deeply).
+  2. Double-click RoadRash3D.exe. The first time, setup installs the
+     framework's build tools once (about 200 MB, with their own Python).
+  3. Press Browse Disc and pick your .cue file. For your own BIOS, press
+     Browse BIOS and choose your dump.
+  4. Press "Generate & rebuild". A console shows progress. Wait for the
+     game to start.
+  5. Next time, double-click RoadRash3D.exe to play.
+
+Build tools for the scripts
+  Install Python 3.11 or newer from python.org or your package manager.
+  On Windows, tick "Add python.exe to PATH". If you already ran setup,
+  the script can use its Python. Windows downloads any missing build tools.
+
+  Linux and macOS use cmake, ninja and a C/C++ compiler on PATH. If any
+  are missing, the script downloads the portable tools instead (about
+  100 MB on macOS, 800 MB on Linux).
+
+Linux also needs the libraries SDL3 builds against, for example on
+Debian/Ubuntu:
+    sudo apt install build-essential cmake ninja-build pkg-config \
+      libgl1-mesa-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+      libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+      libwayland-dev libasound2-dev libpulse-dev libudev-dev
+macOS needs the Xcode Command Line Tools (xcode-select --install);
+"brew install cmake ninja" avoids the toolchain download.
+
+Build with the script (instead of RoadRash3D.exe)
+  Windows: double-click Build_From_Disc.cmd and drag your .cue into the
+           window, then press Enter. Or name the disc and the BIOS, on one line:
+             Build_From_Disc.cmd "C:\Games\Road Rash 3D (USA).cue" "C:\Games\SCPH1001.BIN"
+  Linux / macOS: open a terminal in the kit folder. Use your own paths.
+           For OpenBIOS omit the --bios line and the last backslash.
+             ./build_from_disc.sh \
+               "/path/to/Road Rash 3D (USA).cue" \
+               --bios /path/to/SCPH1001.BIN
+           On macOS add --app to also get a .app in release-macos/.
+           If macOS blocks the script, run it as: bash build_from_disc.sh ...
+
+Both methods check the disc, generate game code in generated/ and build
+the game in build-release/. If a step fails, read the error, fix the
+problem and run the script again.
+
+Play
+  Windows: double-click RoadRash3D.exe or
+           build-release\Road_Rash_3D_Recompiled.exe
+           (HOW_TO_RUN.txt is beside it). After a Build_From_Disc.cmd build,
+           choose the disc and optional BIOS on first launch.
+  Linux / macOS: ./play.sh remembers your disc and BIOS paths through
+           build-release/play.sh. To choose a disc, use
+           ./play.sh --disc "/path/to/your.cue".
+
+Cover art: none is included. To show your own in the launcher, put a PNG,
+JPG or TGA image in build-release/artwork/SLUS-00524/. A file with "front"
+in its name is shown first.
+
+Memory cards and save states live in saves/ in this folder. Settings live in
+build-release/. Save states load only in the exact build that made them.
+Memory card saves always carry over. When you move to a newer kit, build the
+new kit and copy your old saves/ folder into it.
+
+Never share generated/, build-release/ or disc/ from this folder. They come
+from your disc.
+
+Licences: this port's original code is MIT (LICENSE). psxrecomp and the files
+listed in LICENSE-PolyForm.md are PolyForm Noncommercial 1.0.0
+(psxrecomp/LICENSE, psxrecomp/PERMISSIONS.md). OpenBIOS
+(psxrecomp/bios/openbios.bin) is MIT.
+The kit and the game it builds include psxrecomp: non-commercial use only.
+KIT_MANIFEST.txt lists the exact source commits.

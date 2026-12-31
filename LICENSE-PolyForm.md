@@ -14,12 +14,6 @@ the changes made to them here:
 - `psx_symbols.h`
 - `symbols.toml`
 - `mods/preloaded/README.md`
-- `packaging/linux/AppRun`
-- `packaging/linux/rrd.desktop`
-- `packaging/release.toml`
-- `packaging/release/START_HERE.txt`
-- `scripts/package_prebuilt_release.sh`
-- `scripts/package_release.sh`
 - `tools/sync_symbols.py`
 
 Any other text carried over from that template stays under the same license.

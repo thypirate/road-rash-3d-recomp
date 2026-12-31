@@ -11,26 +11,9 @@ endif()
 
 project(Road_Rash_3D LANGUAGES C CXX)
 
-# --- Opt-in product surfaces (OFF by default in the framework) -------------
-# Scaffold prompts / flags fill these. Without recomp-ui, PSX_RECOMP_UI is OFF.
-# The wizard (WIZARD_CMAKE_BLOCK / ENABLE_SETUP_WIZARD) is the first-run disc
-# picker; releases are compiled from the committed generated/ C, so it never
-# needs to generate or rebuild anything on a player's machine.
-# The shared recomp-ui launcher is where players pick the disc, the BIOS and their settings (submodule: the fork
-# thypirate/recomp-ui, branch master), or -DRECOMP_UI_ROOT=<checkout>.
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/recomp-ui/recomp_ui.cmake" OR
-   (RECOMP_UI_ROOT AND EXISTS "${RECOMP_UI_ROOT}/recomp_ui.cmake"))
-    set(PSX_RECOMP_UI ON CACHE BOOL "Build the recomp-ui launcher" FORCE)
-else()
-    message(WARNING "No recomp-ui checkout (recomp-ui/ or -DRECOMP_UI_ROOT): building WITHOUT the launcher")
-    set(PSX_RECOMP_UI OFF CACHE BOOL "No recomp-ui checkout" FORCE)
-endif()
-# Full netplay UI — enable after adding recomp-ui + testing:
-# if(EXISTS "${PSXRECOMP_ROOT}/lib/recomp-net/CMakeLists.txt")
-#     set(PSX_NETPLAY ON CACHE BOOL "…" FORCE)
-# endif()
-# First-run setup wizard — enable after testing:
-# set(PSX_SETUP_WIZARD ON CACHE BOOL "…" FORCE)
+option(RR3D_SETUP_HOST "Build the setup launcher (no game C; first-run generate + rebuild wizard)" OFF)
+include("${CMAKE_CURRENT_SOURCE_DIR}/port-common/cmake/port_setup.cmake")
+psx_port_setup(RR3D_SETUP_HOST RoadRash3D)
 include("${PSXRECOMP_ROOT}/runtime/runtime.cmake")
 
 # This project's own mod catalog. The FRAMEWORK stages it -- together with its
@@ -47,9 +30,8 @@ endif()
 
 psxrecomp_add_game_runtime(psx-runtime
     PRELOADED_MODS_DIR "${PSX_PRELOADED_MODS}"
-    # ENABLE_NETPLAY_IF_PRESENT
-    # NETPLAY_LOBBY_URL "ws://netplay.retcomm.net:8765"
-    # ENABLE_SETUP_WIZARD
+    # Setup launcher only: its exe name and the setup wizard (psx_port_setup, above).
+    ${PSX_PORT_SETUP_ARGS}
     WINDOW_TITLE "Road Rash 3D Recompiled"
     DEFAULT_GAME_CONFIG_PATH "game.toml"
     # The player count and the PGXP flavour are part of the savestate format: set from the start.
@@ -66,21 +48,10 @@ psxrecomp_add_game_runtime(psx-runtime
         "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_models.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_geometry.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_sort.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_controls.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_game_menu.c"
-    CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
 )
 
-# Stage runtime configs next to the exe for direct build/ launches. Only copy
-# files that exist — never fail POST_BUILD when game_options.toml is absent.
-foreach(_PSX_RUNTIME_CONFIG game.toml game_options.toml)
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_PSX_RUNTIME_CONFIG}")
-        add_custom_command(TARGET psx-runtime POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${CMAKE_CURRENT_SOURCE_DIR}/${_PSX_RUNTIME_CONFIG}"
-                "$<TARGET_FILE_DIR:psx-runtime>/${_PSX_RUNTIME_CONFIG}"
-            COMMENT "Staging ${_PSX_RUNTIME_CONFIG}"
-            VERBATIM)
-    endif()
-endforeach()
+# Stage game.toml, game_options.toml and HOW_TO_RUN.txt next to the exe for direct starts from the build folder.
+psx_port_stage_configs(psx-runtime)
 
 # The in-game menu, save states and launcher in the style of the game's menus, drawn by the shared code
 # (port-common/menu, MIT; the fonts are Courier Prime and Yanone Kaffeesatz, SIL OFL). src/rr3d_game_menu.c hands it to
