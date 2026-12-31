@@ -14,6 +14,8 @@
 #define STACK 0x801FF000u
 #define PLACES 0x80120000u
 #define SIDES 0x80121000u
+#define ALL_SIDES 0x80120F00u /* the marks of all pieces; SIDES is a part of it */
+#define DEPTHS 0x80130000u
 
 static uint8_t g_ram[0x200000];
 static int g_checks, g_failures;
@@ -37,7 +39,7 @@ void psx_mod_write_byte(uint32_t a, uint8_t v) { g_ram[a & 0x1FFFFFu] = v; }
 static struct {
     uint32_t a, word;
     PSXModFunctionEntryCallback f;
-} g_hook[32];
+} g_hook[64];
 static int g_hooks, g_wide, g_margin, g_mdec;
 static PSXModWorldScenePredicate g_scene;
 static PSXModActivationCallback g_activate, g_reset, g_loaded;
@@ -154,6 +156,51 @@ static void corners(int m) {
         CHECK(psx_mod_read_byte(SIDES + i) == want, "side marks of a corner");
     }
     CHECK(psx_mod_read_byte(SIDES + n) == 2, "only the corners of this piece");
+}
+/* Corners nearer than 60: the limit shrinks as the view gets wider. */
+static int near_wanted(int m) { return m == 137 ? 35 : m == 61 ? 45 : 60; }
+static void near_corners(int m) {
+    static const uint32_t AT[10] = {0x800281D4u, 0x800286BCu, 0x80028C18u, 0x8002908Cu, 0x8002C7D0u,
+                                    0x8002C9D4u, 0x8002CBA4u, 0x8002D4E0u, 0x8002D6E4u, 0x8002D8B4u};
+    const int Z[] = {-900, -1, 0, 34, 35, 44, 45, 59, 60, 61, 5000};
+    const uint32_t n = sizeof Z / sizeof Z[0];
+    const int near = near_wanted(m);
+    start(m > 0, m);
+    for (int i = 0; i < 10; i++) {
+        for (uint32_t j = 0; j < n; j++) {
+            g_cpu.gpr[2] = (uint32_t)Z[j];
+            call(AT[i]);
+            CHECK(((int32_t)g_cpu.gpr[2] < 60) == (Z[j] < near), "a new corner is too near");
+        }
+        int words = 0;
+        for (int k = 0; k < g_hooks; k++) words += g_hook[k].a == AT[i] && g_hook[k].word == 0x2842003Cu;
+        CHECK(words == 1, "the instruction at the hook");
+    }
+    for (uint32_t j = 0; j < n; j++) {
+        g_cpu.gpr[3] = (uint32_t)(Z[j] * 16);
+        g_cpu.gpr[2] = Z[j] < 60;
+        call(0x80030994u);
+        CHECK(g_cpu.gpr[2] == (uint32_t)(Z[j] < near), "a corner of a whole piece is too near");
+        g_cpu.gpr[3] = (uint32_t)(near * 16 - 1);
+        g_cpu.gpr[2] = 1;
+        call(0x80030994u);
+        CHECK(g_cpu.gpr[2] == 1, "just inside the limit");
+    }
+    psx_mod_write_word(STACK + 16u, PLACES);
+    psx_mod_write_word(STACK + 20u, SIDES);
+    psx_mod_write_word(GP + 2484u, DEPTHS);
+    psx_mod_write_word(GP + 2904u, ALL_SIDES);
+    for (uint32_t j = 0; j < n; j++) {
+        const int z = Z[j] < 0 ? 0 : Z[j]; /* the GTE has no depth below 0 */
+        psx_mod_write_word(DEPTHS + (SIDES - ALL_SIDES + j) * 16u + 8u, (uint32_t)z);
+        psx_mod_write_half(PLACES + j * 4u, 100);
+        psx_mod_write_byte(SIDES + j, (uint8_t)(0x14u | (z < 60 ? 8u : 0u)));
+    }
+    g_cpu.gpr[16] = n;
+    call(0x80024EFCu);
+    for (uint32_t j = 0; j < n; j++) {
+        CHECK(psx_mod_read_byte(SIDES + j) == (0x14u | (Z[j] < near ? 8u : 0u)), "near mark of a corner");
+    }
 }
 /* The game's own code around the hook: "x is negative" is in a register, then sltiu $v0, $v0, 385 decides the mark. */
 static uint32_t split_mark(uint32_t at, int negative, int x) {
@@ -329,11 +376,12 @@ static void race_margin(void) {
 
 int main(void) {
     static const uint32_t words[][2] = {
-        {0x80021E08u, 0}, {0x8003B7A0u, 0x3C04800Cu}, {0x80030980u, 0x00051080u}, {0x80030B44u, 0x00031080u},
+        {0x80021E08u, 0}, {0x8003B7A0u, 0x3C04800Cu}, {0x80030980u, 0x00051080u}, {0x80030994u, 0x00023880u},
+        {0x80030B44u, 0x00031080u},
         {0x80024EFCu, 0x8F8209C8u}, {0x80020300u, 0xA482000Eu}, {0x80020054u, 0xAFA40018u}, {0x800200E8u, 0xACA40000u},
         {0x800214ECu, 0x3C11800Cu}, {0x80021628u, 0x8F830A68u}, {0x80021640u, 0xA4620026u}, {0x80021DB4u, 0x28420016u}};
     const int n = (int)(sizeof words / sizeof words[0]);
-    CHECK(g_hooks == n + 10 && debug && g_activate && g_reset && g_loaded, "all hooks are there");
+    CHECK(g_hooks == n + 20 && debug && g_activate && g_reset && g_loaded, "all hooks are there");
     for (int i = 0; i < n; i++) {
         int ok = 0;
         for (int k = 0; k < g_hooks; k++) ok += g_hook[k].a == words[i][0] && g_hook[k].word == words[i][1];
@@ -348,6 +396,9 @@ int main(void) {
     corners(61);
     corners(64);
     corners(0);
+    near_corners(61);
+    near_corners(137);
+    near_corners(0);
     split_corners(61);
     split_corners(137);
     split_corners(0);

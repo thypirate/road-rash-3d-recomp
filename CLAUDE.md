@@ -36,8 +36,8 @@ On 30 December 2026:
   same screens, same files in the same order.
 - No code of the game's EXE runs interpreted, checked in a chain of race, results, movie, second race and results.
 - Smooth Motion is built and on by default. The owner's test ride (course 1, visible window, 4x) stayed at 60.
-- Widescreen 16:9 is built and on by default. Tested in hidden runs on levels 1 to 3, and
-  the owner rode course 1 with it. 21:9 is not built.
+- Widescreen is built: 16:9 (default) and 21:9. Tested in hidden runs on levels 1 to 3, and the owner rode course 1
+  at 16:9 and at 21:9.
 - Distant Models is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode course 1 with it
   at 60.
 - Steady Geometry is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode two races with
@@ -85,24 +85,26 @@ build-win/rr3d_riders_test.exe
 
 ## Widescreen
 
-`src/rr3d_widescreen.c` (plugin), option package `rr3d.enhancement.widescreen`: `16_9` (default) or `4_3`. The
+`src/rr3d_widescreen.c` (plugin), option package `rr3d.enhancement.widescreen`: `16_9` (default), `21_9` or `4_3`. The
 framework draws the wider picture; the plugin widens the game's own side tests.
 
 - **When it is wide:** from the first sky of a race picture (0x80021E08) until the game clears the screen for another
   one (0x8003B7A0). Pause and the still picture after the finish stay wide. A savestate load or a reset starts at 4:3,
   so a savestate made in the pause menu shows 4:3 until the race goes on. Finish, arrest, wreck and quit all go through
   0x800496F8, which clears the screen before the results page and any movie.
-- The margin is a sixth of the shown width at 16:9: 61 in races.
+- The margin is a sixth of the shown width at 16:9: 61 in races. At 21:9 it is 137.
 - **Road:** two tests drop whole pieces (0x80030980, 0x80030B44). The hand-written routine 0x800100E4 marks each corner
   as left or right of the 4:3 picture; without the hook at 0x80024EFC, faces at the edges are missing.
+- **Near limit:** the game leaves out a face when all its corners are nearer than 60. In a wider view a wall close to
+  the bike then ends inside the added strip. The plugin lowers the limit with the width: 45 at 16:9, 35 at 21:9.
 - **Sky, clouds and painted hills** end at the 4:3 width in the original. The plugin widens or repeats them.
 - The hills are MDEC-compressed. The framework takes a picture with MDEC data for a movie and shows it at 4:3, so the
   plugin calls `psx_mod_set_world_scene_uses_mdec(1)`. It needs psxrecomp PR #71 or later.
 - To load the hills again, the plugin writes -1 ("none") as the hills in video memory. The game uses that number as an
   index right after the hook (0x8002037C), so no other negative number is safe.
 - A gap beside a near hill on course 2 is in the original too, also at 4:3.
-- A change of the hook or cull lists in `game.toml` needs `generate` and a rebuild. `RR3D_WIDESCREEN=16:9` or `4:3`
-  overrides the option for test runs. The debug command `mod_cmd` with the name `rr3d_widescreen` shows the state.
+- A change of the hook or cull lists in `game.toml` needs `generate` and a rebuild. `RR3D_WIDESCREEN=21:9`, `16:9` or
+  `4:3` overrides the option for test runs. The debug command `mod_cmd` with the name `rr3d_widescreen` shows the state.
 - Test without the disc, in the project folder:
 
 ```bash
@@ -323,7 +325,7 @@ sides, because the pads are read at different ticks: compare at the same race cl
   here.
 - **Evidence over inference.** A finding cites an address plus a debug-server observation or a disassembly
   reference; mark each line O (observed) or I (inferred). Anything else is an open question.
-- **Same feel.** Stable and complete first. Then 21:9, only with clean edges, and other options, each with a switch
+- **Same feel.** Stable and complete first. Then other options, each with a switch
   back to the original look. No longer view distance: it would collide with the painted hills. 60 fps is the limit: no
   faster mode. No change to how the bikes handle. No new effects, no AI art or upscales, no new models, no official
   art (logo, cover, box art) in the repo, README or kits, no online play, no two-player mode.

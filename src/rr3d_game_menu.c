@@ -11,8 +11,8 @@
 
 static const char* const k_rate[] = {"Original", "Smooth 60 fps"};
 static const char* const k_rate_values[] = {"original", "smooth"};
-static const char* const k_aspect[] = {"4:3", "16:9"};
-static const char* const k_aspect_values[] = {"4_3", "16_9"};
+static const char* const k_aspect[] = {"4:3", "16:9", "21:9"};
+static const char* const k_aspect_values[] = {"4_3", "16_9", "21_9"};
 static const char* const k_models[] = {"Original", "Detailed"};
 static const char* const k_models_values[] = {"original", "detailed"};
 static const char* const k_geometry[] = {"Original", "Steady"};
@@ -27,7 +27,7 @@ static const RecompUiPsxMenuRow k_rows[] = {
      .feature = "smooth-motion", .option = "frame_rate", .values = k_rate_values},
     {.page = "Game", .label = "Aspect ratio",
      .help = "Wider view in races. Needs a restart.",
-     .choices = k_aspect, .choice_count = 2, .package = "rr3d.enhancement.widescreen",
+     .choices = k_aspect, .choice_count = 3, .package = "rr3d.enhancement.widescreen",
      .feature = "widescreen", .option = "aspect", .values = k_aspect_values},
     {.page = "Game", .label = "Distant models",
      .help = "Detailed keeps far bikes, riders and cars detailed.",

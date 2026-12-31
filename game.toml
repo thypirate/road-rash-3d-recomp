@@ -45,7 +45,10 @@ mod_function_entry_funcs = [
 mod_instruction_sites = [
     "0x80030980", "0x80030B44", "0x80020300", "0x80020054", "0x800200E8", "0x800214EC", "0x80021628", "0x80021640",
     "0x80021DB4", "0x80024EFC", "0x8003B7A0",
-    # corners of split faces
+    "0x80030994",
+    # corners of split faces: too near, then left or right
+    "0x800281D4", "0x800286BC", "0x80028C18", "0x8002908C", "0x8002C7D0", "0x8002C9D4", "0x8002CBA4", "0x8002D4E0",
+    "0x8002D6E4", "0x8002D8B4",
     "0x800281F4", "0x800286DC", "0x80028C38", "0x800290AC", "0x8002C7F0", "0x8002C9F4", "0x8002CBC4", "0x8002D500",
     "0x8002D704", "0x8002D8D4",
     # src/rr3d_riders.c: poses

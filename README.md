@@ -25,9 +25,9 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 - **Smooth Motion**: races at 60 pictures a second. The original varies, usually from 22 to 28. The race itself still
   steps 30 times a second, and a picture halfway between two steps is drawn. The movements of
   riders and the turning wheels are smooth, too. It is on by default; `Original` on the Mods page switches it off.
-- **Widescreen 16:9**: races show more of the road, the hills and the sky at the sides. It is on by default; `4:3` on
-  the Mods page brings back the original width. Menus and movies stay 4:3. A savestate made in the pause menu shows
-  4:3 until the race goes on. 21:9 is not built.
+- **Widescreen**: races show more of the road, the hills and the sky at the sides. `16:9` is the default, `21:9` is for
+  wider screens, and `4:3` brings back the original width. Menus and movies stay 4:3. A savestate made in the pause
+  menu shows 4:3 until the race goes on.
 - **Distant Models**: rivals and people on foot keep better models up to about 57 metres, traffic cars at every
   distance. The original changes rivals and people to very simple models after 16 to 24 metres, and far cars to a flat
   picture. It is on by default; `Original` on the Mods page brings that back.
@@ -49,10 +49,10 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 
 # What is planned
 
-The project is days old. The plan is to build a stable and complete port first. After that come 21:9
-widescreen, if its edges look clean, and other options. Each option will have a switch back to the original look. 60
-fps is the limit: there will be no faster mode. The bikes will handle as in the original, and there will be no new
-effects, no new models, no AI art, no online play and no two-player mode.
+The project is days old. The plan is to build a stable and complete port first. After that come other
+options. Each option will have a switch back to the original look. 60 fps is the limit: there will be no faster mode.
+The bikes will handle as in the original, and there will be no new effects, no new models, no AI art, no online play
+and no two-player mode.
 
 # Build from source
 
