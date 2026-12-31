@@ -29,8 +29,9 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
   wider screens, and `4:3` brings back the original width. Menus and movies stay 4:3. A savestate made in the pause
   menu shows 4:3 until the race goes on.
 - **Distant Models**: rivals and people on foot keep better models up to about 57 metres, traffic cars at every
-  distance. The original changes rivals and people to very simple models after 16 to 24 metres, and far cars to a flat
-  picture. It is on by default; `Original` on the Mods page brings that back.
+  distance. Towns and land along the road keep their roofs, signs and trees as far as you can see. The original changes
+  rivals and people to very simple models after 16 to 24 metres, far cars to a flat picture, and lets the details of a
+  street pop in at 157 metres. It is on by default; `Original` on the Mods page brings that back.
 - **Steady Geometry**: road lines stay straight and do not jump, textures do not bend, and the road far away shimmers
   less. The original rounds every point to a whole pixel. It is on by default; `Original` on the Mods page brings
   that back.

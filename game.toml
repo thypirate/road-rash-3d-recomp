@@ -38,6 +38,7 @@ mod_function_entry_funcs = [
     "0x800A0254", "0x8009FB7C", "0x8001F0C0", "0x8001F140", "0x80022464", "0x80091B98", "0x80023AEC", "0x800332B0",
     "0x800A6368", "0x800234CC", "0x8001C0CC", "0x8001D3A0", "0x8001672C", "0x8001EF78", "0x8009F978", "0x80021E9C",
     "0x80021E08", # src/rr3d_widescreen.c: the sky; src/rr3d_models.c
+    "0x8002ECDC", # src/rr3d_models.c: textures of the road pieces
     "0x80091928", # src/rr3d_riders.c: one rider
     "0x80056108", # src/rr3d_controls.c: the curve of a stick
 ]
@@ -55,8 +56,8 @@ mod_instruction_sites = [
     "0x8009269C", "0x80090E78", "0x80090BBC", "0x80091BEC",
     # src/rr3d_controls.c: pad commands, and where the race asks for an analog pad
     "0x800A095C", "0x8004EFE8", "0x8005168C",
-    # src/rr3d_models.c: far traffic cars
-    "0x80024910", "0x800318F0",
+    # src/rr3d_models.c: far traffic cars, then pieces of the road
+    "0x80024910", "0x800318F0", "0x80030F40", "0x80030F48", "0x8002ED3C",
     # src/rr3d_geometry.c: where the game copies corners and tests areas
     "0x80010170", "0x80010234", "0x800102C4", "0x80010344", "0x8002012C", "0x80020160", "0x80020178", "0x80020190",
     "0x80021C94", "0x80021CA4", "0x80021CB4", "0x80021CC4", "0x80028188", "0x80028410", "0x80028674", "0x80028970",

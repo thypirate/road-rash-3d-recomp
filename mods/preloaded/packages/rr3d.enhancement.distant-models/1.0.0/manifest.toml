@@ -3,7 +3,7 @@ id = "rr3d.enhancement.distant-models"
 version = "1.0.0"
 name = "Distant Models"
 author = "road-rash-3d-recomp"
-description = "Keeps bikes, riders, people on foot and cars detailed when they are far away."
+description = "Keeps towns, bikes, riders, people on foot and cars detailed when they are far away."
 resolver = "declarative"
 save_compatibility = "shared"
 
@@ -13,7 +13,7 @@ game_id = "SLUS-00524"
 [[feature]]
 id = "distant-models"
 name = "Distant Models"
-description = "Keeps bikes, riders, people on foot and cars detailed when they are far away."
+description = "Keeps towns, bikes, riders, people on foot and cars detailed when they are far away."
 group = "Video"
 default_enabled = true
 
@@ -21,7 +21,7 @@ default_enabled = true
 feature = "distant-models"
 id = "distant_models"
 label = "Distant models"
-description = "Original changes to simpler models early. Detailed keeps better models up to 57 metres, for cars at every distance."
+description = "Original changes to simpler models early, and streets pop in. Detailed keeps riders better up to 57 metres, and cars and towns at every distance."
 group = "Video"
 type = "choice"
 default = "detailed"

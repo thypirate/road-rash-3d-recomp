@@ -30,7 +30,7 @@ static const RecompUiPsxMenuRow k_rows[] = {
      .choices = k_aspect, .choice_count = 3, .package = "rr3d.enhancement.widescreen",
      .feature = "widescreen", .option = "aspect", .values = k_aspect_values},
     {.page = "Game", .label = "Distant models",
-     .help = "Detailed keeps far bikes, riders and cars detailed.",
+     .help = "Detailed keeps far towns, riders and cars detailed.",
      .choices = k_models, .choice_count = 2, .package = "rr3d.enhancement.distant-models",
      .feature = "distant-models", .option = "distant_models", .values = k_models_values},
     /* Takes the place of the common PGXP row, whose key it names: here the Steady Geometry plugin does that work. */
