@@ -38,9 +38,13 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
   brakes. The D-pad, Cross and Square work exactly as before. A click of the left stick zooms back, a click of the right
   stick looks back (they do what L2 and R2 do). With manual gears the triggers still change gear, and the right stick
   accelerates and brakes. `Original` on the Mods page brings back the digital pad.
+- **Game menu**: F10, or Select and a click of the left stick, opens a menu in the style of the game. It has the
+  display, graphics and sound settings and all options above. Only the aspect ratio restarts the game. F7, or Select
+  and R1, opens the save states. The launcher has the same look. All pictures are drawn by code, there is no game art.
+  With the analog controls, the view changes when Select is let go, so that these button pairs do not change it.
 - Most of this comes from automatic test runs without a visible window. The owner has also played part of one race,
-  which stayed at 60 pictures a second. **Not tested yet**: a whole game played by a person, the sound by ear, the Big Game
-  mode, saving and loading a game, Linux and macOS.
+  which stayed at 60 pictures a second. The first Big Game races, saving and loading work in those runs. **Not tested
+  yet**: a whole game played by a person, winning a level, the sound by ear, Linux and macOS.
 - **No build kit and no release yet.**
 
 # What is planned
@@ -84,11 +88,12 @@ road-rash-3d-recomp/
 ├── packaging/                     player instructions and packaging files
 ├── scripts/                       release packaging scripts from the template
 ├── src/                           this port's own code (Smooth Motion, Widescreen, Distant Models, Steady Geometry,
-│                                  Analog Controls)
+│                                  Analog Controls, the rows of the game menu)
 ├── tests/                         tests that need no disc
 ├── tools/sync_symbols.py          updates psx_symbols.h from symbols.toml
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
 ├── recomp-ui/                     the launcher (submodule: thypirate/recomp-ui fork)
+├── port-common/                   code shared by these ports: the menu (submodule: thypirate/psx-port-common)
 ├── CMakeLists.txt                 build script
 ├── VERSION                        base version
 ├── LICENSE, LICENSE-PolyForm.md   the licenses
@@ -101,7 +106,8 @@ This port's original code is licensed under the [MIT License](LICENSE). The exce
 the [PSXRecomp](https://github.com/mstan/psxrecomp) project template, listed in
 [LICENSE-PolyForm.md](LICENSE-PolyForm.md): they stay under the PolyForm Noncommercial License 1.0.0, like
 [PSXRecomp](psxrecomp/LICENSE) itself. `recomp-ui/` has its own
-[MIT license](recomp-ui/LICENSE).
+[MIT license](recomp-ui/LICENSE), and so has [port-common](port-common/LICENSE). The two fonts of the menu are under
+the SIL Open Font License 1.1.
 
 Builds include PSXRecomp, so they are for noncommercial use only. PSXRecomp's
 [additional permissions](psxrecomp/PERMISSIONS.md) apply to them. Releases must be free to download and play.
@@ -121,6 +127,8 @@ committed; releases run on the bundled MIT OpenBIOS.
   fork.
 - **[recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui)**: the launcher, used through the
   [thypirate/recomp-ui](https://github.com/thypirate/recomp-ui) fork.
+- **Courier Prime** by the Courier Prime Project Authors and **Yanone Kaffeesatz** by the Yanone Kaffeesatz Project
+  Authors: the fonts of the menu and the launcher.
 - **[OpenBIOS](https://github.com/grumpycoders/pcsx-redux)** from the PCSX-Redux project: the free PS1 BIOS
   bundled with releases.
 - **[Beetle PSX](https://github.com/libretro/beetle-psx-libretro)** (Mednafen): the reference emulator the

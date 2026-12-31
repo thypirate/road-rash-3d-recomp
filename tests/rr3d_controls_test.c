@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "cpu_state.h"
 #include "mod_plugins.h"
@@ -15,6 +16,7 @@
 #define TABLE 0x800BACDCu
 
 /* PlayStation pad bits */
+#define SELECT 0x0001u
 #define L3 0x0002u
 #define R3 0x0004u
 #define RIGHT 0x0020u
@@ -297,6 +299,65 @@ static void buttons(void) {
     (void)ride(HAND(.lx = 0, .rt = 200), 1, 1, "gamepad");
     (void)ride(HAND(.pressed = LEFT | CROSS, .flags = 0), 0, 0, "keyboard after a gamepad");
 }
+/* How long the game sees Select in the next pad reads, all with the same buttons held. */
+static int select_reads(Hand h, int reads) {
+    int n = 0;
+    for (int i = 0; i < reads; i++) {
+        poll_pad(h);
+        n += (g_seen & SELECT) != 0;
+    }
+    return n;
+}
+static void wait_ms(int ms) {
+    struct timespec a, b;
+    (void)timespec_get(&a, TIME_UTC);
+    do (void)timespec_get(&b, TIME_UTC);
+    while ((b.tv_sec - a.tv_sec) * 1000 + (b.tv_nsec - a.tv_nsec) / 1000000 < ms);
+}
+static void view_button(void) {
+    static const uint32_t SHORTCUT[] = {L3, R3, L1, R1};
+    for (int layout = 0; layout < 3; layout++) {
+        start(layout, 1);
+        (void)select_reads(HAND(.pressed = 0), 2);
+        for (int again = 0; again < 2; again++) {
+            CHECK(select_reads(HAND(.pressed = SELECT), 9) == 0, "Select waits while it is down");
+            poll_pad(HAND(.pressed = CIRCLE));
+            CHECK(g_seen == (SELECT | CIRCLE), "and comes when it is let go");
+            CHECK(select_reads(HAND(.pressed = 0), 20) == 5, "for six reads, once");
+        }
+        for (int i = 0; i < 4; i++) {
+            (void)select_reads(HAND(.pressed = SELECT), 3);
+            CHECK(select_reads(HAND(.pressed = SELECT | SHORTCUT[i]), 3) == 0, "a shortcut");
+            CHECK(select_reads(HAND(.pressed = SELECT), 3) == 0, "its button let go first");
+            CHECK(select_reads(HAND(.pressed = 0), 9) == 0, "is no Select");
+            (void)select_reads(HAND(.pressed = SHORTCUT[i]), 3);
+            CHECK(select_reads(HAND(.pressed = SELECT | SHORTCUT[i]), 3) == 0, "the other button first");
+            CHECK(select_reads(HAND(.pressed = 0), 9) == 0, "is no Select either");
+        }
+        (void)select_reads(HAND(.pressed = SELECT), 3);
+        (void)select_reads(HAND(.pressed = SELECT, .lt = 255, .rt = 255), 3);
+        CHECK(select_reads(HAND(.pressed = 0), 9) == 6, "riding on is no shortcut");
+        (void)select_reads(HAND(.pressed = SELECT), 3);
+        wait_ms(170); /* the menu was open */
+        CHECK(select_reads(HAND(.pressed = 0), 9) == 0, "nothing after the menu");
+        (void)select_reads(HAND(.pressed = SELECT), 3);
+        wait_ms(60);
+        CHECK(select_reads(HAND(.pressed = 0), 9) == 6, "a slow picture is no menu");
+        (void)select_reads(HAND(.pressed = SELECT), 3);
+        g_loaded();
+        CHECK(select_reads(HAND(.pressed = 0), 9) == 0, "nothing after a load");
+        (void)select_reads(HAND(.pressed = SELECT), 3);
+        poll_pad(HAND(.pressed = 0));
+        g_loaded();
+        CHECK(select_reads(HAND(.pressed = 0), 9) == 0, "a load ends it");
+    }
+    (void)select_reads(HAND(.pressed = SELECT), 3);
+    g_ram[MODE & 0x1FFFFFu] = 3; /* paused */
+    CHECK(select_reads(HAND(.pressed = SELECT), 3) == 3, "the pause menu gets Select as it is");
+    g_ram[MODE & 0x1FFFFFu] = 1;
+    CHECK(select_reads(HAND(.pressed = 0), 9) == 0, "and nothing is left of it");
+    CHECK(select_reads(HAND(.pressed = SELECT, .flags = 0), 3) == 3, "a keyboard too");
+}
 static void options(void) {
     char text[200];
     start(0, 1);
@@ -339,6 +400,7 @@ int main(void) {
     lean();
     pedals();
     buttons();
+    view_button();
     options();
     printf("%d checks, %d failed\n", g_checks, g_failures);
     return g_failures != 0;

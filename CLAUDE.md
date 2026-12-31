@@ -19,7 +19,8 @@ start, because both are part of the savestate format. PGXP does nothing until St
 
 The layout is PSXRecomp's New Project Layout: game code and config at the root, `psxrecomp/` as a submodule on the
 fork `thypirate/psxrecomp`, branch `main`, and `recomp-ui/` (the launcher) on the fork `thypirate/recomp-ui`, branch
-`master`.
+`master`. `port-common/` holds code shared by these ports (`thypirate/psx-port-common`, MIT, **public**, branch
+`main`). This port uses only the menu from it.
 
 **The generator's first local commit must never be pushed: it holds a local path.** `main` starts as a new first
 commit.
@@ -42,8 +43,10 @@ On 30 December 2026:
 - Steady Geometry is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode two races with
   it.
 - Analog Controls are built and on by default. Tested in hidden runs with a virtual gamepad, not yet with a real one.
-- Not tested: a whole game played by a person, sound by ear, Big Game mode, saving and loading a game, Linux
-  and macOS. No build kit and no release.
+- The game menu, the save states screen and the launcher have the look of the game. Tested in hidden runs.
+- The first Big Game races, saving and loading were tested in hidden runs with the retail BIOS and OpenBIOS.
+- Not tested: a whole game played by a person, winning a level, a full memory card, sound by ear, Linux and macOS.
+  No build kit and no release.
 
 ## Smooth Motion
 
@@ -181,6 +184,10 @@ can change during a race.
   there too (0x8004FBC8), but an analog pad needs only one press, and a kick (D-pad down and Circle) would waste nitro.
 - In a race the triggers are no longer L2 and R2; clicks of the left and right stick are. The layout with manual gears
   keeps them. Menus and the pause menu get the pad unchanged.
+- Select changes the view as soon as it goes down, but Select with L3, R1, L1 or R3 is a shortcut of the framework
+  (menu, save states, fast forward, rewind). So in a race the game gets Select when it is let go, for six pad reads, and not at
+  all after a shortcut. The menu opens before the pad is read in that picture, so the plugin may never see L3: more than
+  150 ms between two pad reads count as an open menu. `original` leaves Select alone.
 - Tests must use the virtual gamepad (`set_input` with `"layer":"host"`). A plain override skips the plugin.
 
 ```bash
@@ -188,6 +195,24 @@ clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
   tests/rr3d_controls_test.c src/rr3d_controls.c -o build-win/rr3d_controls_test.exe
 build-win/rr3d_controls_test.exe
 ```
+
+## Game menu, save states and launcher
+
+`src/rr3d_game_menu.c` registers the look `road_rash` from `port-common/menu/` (`look_road_rash*.cpp`, fonts
+Courier Prime and Yanone Kaffeesatz).
+
+- The rows of the pages Game and Controls and "Steady geometry" on the page Graphics are in `rr3d_game_menu.c`. Their
+  package, feature, option and value ids must match `mods/preloaded/packages/`. All other rows come from
+  `port-common/menu/menu_look.cpp`.
+- "Steady geometry" names the key `graphics.pgxp`. So it takes the place of the common row "PGXP precision".
+- Only the aspect ratio needs a restart of the game. The other options change during a race.
+- The owner approved the design on 31 December 2026. Everything is drawn from plain shapes, with no game art.
+- A change of the look goes into `thypirate/psx-port-common`, on its own branch. Push that repo before this one. It is
+  public, so ask the owner before a push that names this game.
+- `port-common/tests/menu_preview.sh` draws every screen as a picture, without the game.
+- The launcher's brand mark, controller and memory card pictures are original art since recomp-ui 65d1b18. Never go
+  back to an older pin: those pictures show Sony marks.
+- A `RR3D_...` variable of a test run overrides the option, so the row in the menu then changes nothing.
 
 ## Disc facts
 
@@ -279,6 +304,7 @@ sides, because the pads are read at different ticks: compare at the same race cl
   hand-edited.
 - `mods/preloaded/`: option packages, `rr3d.enhancement.smooth-motion`, `rr3d.enhancement.widescreen`,
   `rr3d.enhancement.distant-models`, `rr3d.enhancement.geometry` and `rr3d.enhancement.controls`.
+- `port-common/`: shared code of these ports (submodule: `thypirate/psx-port-common`, branch `main`).
 - `src/`: this port's own code. `tests/`: tests that need no disc.
 - `assets/`: the app icon. `packaging/`: packaging files and player instructions. `scripts/`: release
   packaging scripts from the template, not used yet.
