@@ -1,0 +1,39 @@
+format_version = 5
+id = "rr3d.enhancement.geometry"
+version = "1.0.0"
+name = "Steady Geometry"
+author = "road-rash-3d-recomp"
+description = "Keeps the exact place and depth of every point: road lines do not jump, textures do not bend, and the distant road shimmers less."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SLUS-00524"
+
+[[feature]]
+id = "geometry"
+name = "Steady Geometry"
+description = "Keeps the exact place and depth of every point: road lines do not jump, textures do not bend, and the distant road shimmers less."
+group = "Video"
+default_enabled = true
+
+[[option]]
+feature = "geometry"
+id = "geometry"
+label = "Steady geometry"
+description = "Original lets road lines jump and textures bend, as on the console. Steady keeps every point in its exact place and needs a little more processor time."
+group = "Video"
+type = "choice"
+default = "steady"
+
+[[option.choice]]
+value = "original"
+label = "Original"
+
+[[option.choice]]
+value = "steady"
+label = "Steady (default)"
+
+[[plugin]]
+feature = "geometry"
+id = "rr3d.geometry"

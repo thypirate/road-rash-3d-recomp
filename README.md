@@ -31,6 +31,9 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 - **Distant Models**: rivals and people on foot keep better models up to about 57 metres, traffic cars at every
   distance. The original changes rivals and people to very simple models after 16 to 24 metres, and far cars to a flat
   picture. It is on by default; `Original` on the Mods page brings that back.
+- **Steady Geometry**: road lines stay straight and do not jump, textures do not bend, and the road far away shimmers
+  less. The original rounds every point to a whole pixel. It is on by default; `Original` on the Mods page brings
+  that back.
 - Most of this comes from automatic test runs without a visible window. The owner has also played part of one race,
   which stayed at 60 pictures a second. **Not tested yet**: a whole game played by a person, the sound by ear, the Big Game
   mode, saving and loading a game, Linux and macOS.
@@ -71,11 +74,11 @@ road-rash-3d-recomp/
 ├── seeds/, codegen_setup.*        recompiler inputs (function entry points)
 ├── catalog_identity.json, disc_probe.json, .recomp.json   disc identity from the scaffold's probe
 ├── framework_pins.txt             scaffold snapshot of the framework pins
-├── mods/preloaded/                option packages (Smooth Motion, Widescreen, Distant Models)
+├── mods/preloaded/                option packages (Smooth Motion, Widescreen, Distant Models, Steady Geometry)
 ├── assets/                        the app icon
 ├── packaging/                     player instructions and packaging files
 ├── scripts/                       release packaging scripts from the template
-├── src/                           this port's own code (Smooth Motion, Widescreen, Distant Models)
+├── src/                           this port's own code (Smooth Motion, Widescreen, Distant Models, Steady Geometry)
 ├── tests/                         tests that need no disc
 ├── tools/sync_symbols.py          updates psx_symbols.h from symbols.toml
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
