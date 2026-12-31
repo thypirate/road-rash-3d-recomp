@@ -1,0 +1,39 @@
+format_version = 5
+id = "rr3d.enhancement.controls"
+version = "1.0.0"
+name = "Analog Controls"
+author = "road-rash-3d-recomp"
+description = "Plays with a gamepad's stick and triggers through the game's own analog controller support."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SLUS-00524"
+
+[[feature]]
+id = "controls"
+name = "Analog Controls"
+description = "Steer with the stick, accelerate and brake with the triggers."
+group = "Gameplay"
+default_enabled = true
+
+[[option]]
+feature = "controls"
+id = "controls"
+label = "Controls"
+description = "Modern: the left stick steers gradually, the right trigger accelerates, the left trigger brakes. Clicking the left or right stick does what L2 or R2 did. The D-pad and the other buttons work as before. With manual gears the triggers still change gear, and the right stick accelerates and brakes. Original: the digital pad."
+group = "Gameplay"
+type = "choice"
+default = "modern"
+
+[[option.choice]]
+value = "original"
+label = "Original"
+
+[[option.choice]]
+value = "modern"
+label = "Modern (default)"
+
+[[plugin]]
+feature = "controls"
+id = "rr3d.controls"

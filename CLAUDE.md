@@ -41,6 +41,7 @@ On 30 December 2026:
   at 60.
 - Steady Geometry is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode two races with
   it.
+- Analog Controls are built and on by default. Tested in hidden runs with a virtual gamepad, not yet with a real one.
 - Not tested: a whole game played by a person, sound by ear, Big Game mode, saving and loading a game, Linux
   and macOS. No build kit and no release.
 
@@ -164,6 +165,30 @@ clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
 build-win/rr3d_geometry_test.exe
 ```
 
+## Analog Controls
+
+`src/rr3d_controls.c` (plugin), option package `rr3d.enhancement.controls`: `modern` (default) or `original`. The option
+can change during a race.
+
+- The game has analog code for a DualShock: left stick X steers, right stick Y is throttle and brake, both through the
+  curve at 0x80056108. But with such a pad it ignores the D-pad, Cross and Square. So the port keeps the digital pad and
+  answers "analog" only for the part that a stick or trigger controls: hooks 0x8004EFE8 (steering) and 0x8005168C
+  (throttle and brake). The curve gets the stick from the plugin.
+- The pad routine works out the commands of a digital pad and stores them at 0x800A095C. The bits of an analog part keep
+  their old value there, as with an analog pad.
+- The last one used stays in charge: the D-pad or a lean button takes steering back, Cross or Square the pedals.
+- Nitro stays as on a digital pad: two quick full pulls of the throttle with D-pad down. The game asks for the pad type
+  there too (0x8004FBC8), but an analog pad needs only one press, and a kick (D-pad down and Circle) would waste nitro.
+- In a race the triggers are no longer L2 and R2; clicks of the left and right stick are. The layout with manual gears
+  keeps them. Menus and the pause menu get the pad unchanged.
+- Tests must use the virtual gamepad (`set_input` with `"layer":"host"`). A plain override skips the plugin.
+
+```bash
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_controls_test.c src/rr3d_controls.c -o build-win/rr3d_controls_test.exe
+build-win/rr3d_controls_test.exe
+```
+
 ## Disc facts
 
 - One data track (MODE2/2352), 259,618 sectors, 610,621,536 bytes. No CD audio. `SYSTEM.CNF`, `SLUS_005.24` and the
@@ -253,7 +278,7 @@ sides, because the pads are read at different ticks: compare at the same race cl
 - `generated/` (gitignored): recompiled game C, produced locally from the player's own disc. Never committed, never
   hand-edited.
 - `mods/preloaded/`: option packages, `rr3d.enhancement.smooth-motion`, `rr3d.enhancement.widescreen`,
-  `rr3d.enhancement.distant-models` and `rr3d.enhancement.geometry`.
+  `rr3d.enhancement.distant-models`, `rr3d.enhancement.geometry` and `rr3d.enhancement.controls`.
 - `src/`: this port's own code. `tests/`: tests that need no disc.
 - `assets/`: the app icon. `packaging/`: packaging files and player instructions. `scripts/`: release
   packaging scripts from the template, not used yet.
