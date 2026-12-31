@@ -1,0 +1,46 @@
+# The jobs are shared by all ports. Their pin below must be the commit that port-common/ is pinned to.
+# Manual only. RR3D_STABLE_RELEASES=true allows stable tags to become Latest.
+name: Build playable zip kit
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version X.Y.Z (empty = the VERSION file; publishing it then refuses a vX.Y.Z tag that exists)'
+        required: false
+        type: string
+        default: ''
+      publish:
+        description: 'Publish a GitHub release for v<version>, shown in the repo sidebar (otherwise artifacts only)'
+        required: false
+        type: boolean
+        default: false
+      prerelease:
+        description: 'Mark the release as a pre-release (pre-releases never become Latest in the sidebar)'
+        required: false
+        type: boolean
+        default: false
+      skip_macos_verify:
+        description: 'Skip the Mac test build if no runner is free. Still package macOS.'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  kit:
+    permissions:
+      contents: write
+    uses: thypirate/psx-port-common/.github/workflows/kit-release.yml@4a8d65beb6294a12e4dfccfa6403832c6f779e3a
+    with:
+      version: ${{ inputs.version }}
+      publish: ${{ inputs.publish }}
+      prerelease: ${{ inputs.prerelease }}
+      skip_macos_verify: ${{ inputs.skip_macos_verify }}
+      stable_releases: ${{ vars.RR3D_STABLE_RELEASES == 'true' }}

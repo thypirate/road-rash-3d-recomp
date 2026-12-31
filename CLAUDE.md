@@ -14,7 +14,7 @@ framework (PolyForm Noncommercial 1.0.0). Two goals, in order:
    modern features that keep the game's feel.
 
 The repo is `thypirate/road-rash-3d-recomp`, private for now. It is days old: `VERSION` is 0.1.0, nothing is
-released, and there is no build kit yet. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
+released. The build kit works on Windows. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
 start, because both are part of the savestate format. PGXP does nothing until Steady Geometry switches it on.
 
 The layout is PSXRecomp's New Project Layout: game code and config at the root, `psxrecomp/` as a submodule on the
@@ -46,7 +46,7 @@ On 30 December 2026:
 - The game menu, the save states screen and the launcher have the look of the game. Tested in hidden runs.
 - The first Big Game races, saving and loading were tested in hidden runs with the retail BIOS and OpenBIOS.
 - Not tested: a whole game played by a person, winning a level, a full memory card, sound by ear, Linux and macOS.
-  No build kit and no release.
+  No release. The Linux and macOS kits are packed but were never built or played.
 
 ## Smooth Motion
 
@@ -285,6 +285,27 @@ build-win/Road_Rash_3D_Recompiled.exe
 - Symlinks need admin on Windows, so `disc/` and `bios/` hold copies of the user's dump and BIOS.
 - Don't switch branches in a checkout while a build runs in it.
 
+## Build kits
+
+The pipeline is shared: read `port-common/kit/README.md` first. This port only has the values in `packaging/port.env`,
+the build options in `packaging/kit/cmake_options.txt`, the player texts and thin wrappers in `scripts/`. A kit holds no
+game data, no game C and no Sony BIOS. In Git Bash:
+
+```bash
+W=<work folder>
+bash scripts/build_setup_host.sh --out $W/host
+bash scripts/package_source_kit.sh --platform windows-x64 --no-setup-host --out-dir $W/plain      # extract it into $W/px
+bash scripts/build_kit_cache.sh --kit $W/px/RoadRash3D-<version> --out $W/cache
+bash scripts/package_source_kit.sh --platform windows-x64 --setup-host $W/host --kit-cache $W/cache --out-dir $W/dist
+bash scripts/check_release_assets.sh $W/dist
+python scripts/check_kit_options.py
+```
+
+- `linux-x64` and `macos-universal` need neither the setup launcher nor the cache.
+- A kit is packed from the commit. `--allow-dirty` packs the working copy, for local tests only. Do not change a file
+  between the cache and the last kit: the cache belongs to one exact tree.
+- Player builds use link-time optimisation on Windows. In a race they need about 14 % less CPU than `build-win`.
+
 ## Test runs
 
 - Release builds open the debug TCP server only with `PSX_DEBUG_SERVER=1`. It takes one JSON command per
@@ -325,8 +346,10 @@ sides, because the pads are read at different ticks: compare at the same race cl
   `rr3d.enhancement.distant-models`, `rr3d.enhancement.geometry` and `rr3d.enhancement.controls`.
 - `port-common/`: shared code of these ports (submodule: `thypirate/psx-port-common`, branch `main`).
 - `src/`: this port's own code. `tests/`: tests that need no disc.
-- `assets/`: the app icon. `packaging/`: packaging files and player instructions. `scripts/`: release
-  packaging scripts from the template, not used yet.
+- `assets/`: the app icon. `packaging/`: the build kit's values (`port.env`), build options and player texts.
+  `scripts/`: thin wrappers around the shared kit scripts in `port-common/kit/`, and the start check `smoke_boot.py`.
+- `.github/workflows/`: the kit release and its check, manual only. Their pin must be the commit of `port-common/`.
+- `recomplauncher.json`: the profile for RecompLauncher.
 - `VERSION`: base version, 0.1.0. `LICENSE`: MIT for this project's own code. `LICENSE-PolyForm.md`: the
   PolyForm Noncommercial files from the PSXRecomp template.
 

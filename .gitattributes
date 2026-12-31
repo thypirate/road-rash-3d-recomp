@@ -5,4 +5,3 @@
 *.cmd text eol=crlf
 # tools/make_overlay_list.py --check compares this file byte for byte.
 aot/*.json text eol=lf
-packaging/linux/AppRun text eol=lf
