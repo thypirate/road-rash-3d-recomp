@@ -41,7 +41,7 @@ On 30 December 2026:
 - Distant Models is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode course 1 with it
   at 60, with its towns and land along the road too.
 - Steady Geometry is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode two races with
-  it.
+  it, and course 1 with its steady order of bikes and riders at 60.
 - Analog Controls are built and on by default. Tested in hidden runs with a virtual gamepad, not yet with a real one.
 - The game menu, the save states screen and the launcher have the look of the game. Tested in hidden runs.
 - The first Big Game races, saving and loading were tested in hidden runs with the retail BIOS and OpenBIOS.
@@ -171,12 +171,20 @@ can change during a race.
 - `RR3D_GEOMETRY=0` or `1` overrides the option for test runs. `RR3D_GEOMETRY_ALL=1` uses the full tracking in races
   too: compare with it after a change of the table. The debug command `mod_cmd` with the name `rr3d_geometry` shows
   the state and takes `on`, `off`, `all` and `hand`; `geom_correction` counts faces with and without exact corners.
+- `src/rr3d_sort.c` belongs to the same option. The game sorts faces into depth steps, near the camera 8 units deep. The
+  borders of the steps stand still in the world, so a moving bike changed the order of its faces in most pictures: 5 to
+  20 faces each time. Now the steps move with the bike (its GTE depth), a rider uses the middle of the own bike, and a
+  face keeps its step until it has left it by half a step. One hook before the shift at `0x80031A2C` changes `v1`, which
+  the game loads anew right after. Only bikes and riders are changed, no cars and no people on foot.
 - Test without the disc, in the project folder:
 
 ```bash
 clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
   tests/rr3d_geometry_test.c src/rr3d_geometry.c -o build-win/rr3d_geometry_test.exe
 build-win/rr3d_geometry_test.exe
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_sort_test.c src/rr3d_sort.c -o build-win/rr3d_sort_test.exe
+build-win/rr3d_sort_test.exe
 ```
 
 ## Analog Controls

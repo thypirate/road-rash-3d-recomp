@@ -35,7 +35,7 @@ static const RecompUiPsxMenuRow k_rows[] = {
      .feature = "distant-models", .option = "distant_models", .values = k_models_values},
     /* Takes the place of the common PGXP row, whose key it names: here the Steady Geometry plugin does that work. */
     {.page = "Graphics", .label = "Steady geometry", .key = "graphics.pgxp",
-     .help = "Road lines do not jump and textures do not bend.",
+     .help = "Road lines do not jump and bikes do not flicker.",
      .choices = k_geometry, .choice_count = 2, .package = "rr3d.enhancement.geometry",
      .feature = "geometry", .option = "geometry", .values = k_geometry_values},
     {.page = "Controls", .label = "Gamepad",

@@ -33,8 +33,9 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
   rivals and people to very simple models after 16 to 24 metres, far cars to a flat picture, and lets the details of a
   street pop in at 157 metres. It is on by default; `Original` on the Mods page brings that back.
 - **Steady Geometry**: road lines stay straight and do not jump, textures do not bend, and the road far away shimmers
-  less. The original rounds every point to a whole pixel. It is on by default; `Original` on the Mods page brings
-  that back.
+  less. The parts of bikes and riders keep their order, so they do not flicker. The original rounds every point to a
+  whole pixel and sorts the parts of a bike anew in every picture. It is on by default; `Original` on the Mods page
+  brings that back.
 - **Analog Controls**: with a gamepad, the left stick steers gradually, the right trigger accelerates and the left one
   brakes. The D-pad, Cross and Square work exactly as before. A click of the left stick zooms back, a click of the right
   stick looks back (they do what L2 and R2 do). With manual gears the triggers still change gear, and the right stick
