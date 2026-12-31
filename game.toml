@@ -38,6 +38,7 @@ mod_function_entry_funcs = [
     "0x800A0254", "0x8009FB7C", "0x8001F0C0", "0x8001F140", "0x80022464", "0x80091B98", "0x80023AEC", "0x800332B0",
     "0x800A6368", "0x800234CC", "0x8001C0CC", "0x8001D3A0", "0x8001672C", "0x8001EF78", "0x8009F978", "0x80021E9C",
     "0x80021E08", # src/rr3d_widescreen.c: the sky; src/rr3d_models.c
+    "0x80091928", # src/rr3d_riders.c: one rider
 ]
 # Hooks of src/rr3d_widescreen.c: road pieces, sky, clouds, far hills.
 mod_instruction_sites = [
@@ -46,8 +47,25 @@ mod_instruction_sites = [
     # corners of split faces
     "0x800281F4", "0x800286DC", "0x80028C38", "0x800290AC", "0x8002C7F0", "0x8002C9F4", "0x8002CBC4", "0x8002D500",
     "0x8002D704", "0x8002D8D4",
+    # src/rr3d_riders.c: poses
+    "0x8009269C", "0x80090E78", "0x80090BBC", "0x80091BEC",
     # src/rr3d_models.c: far traffic cars
     "0x80024910", "0x800318F0",
+    # src/rr3d_geometry.c: where the game copies corners and tests areas
+    "0x80010170", "0x80010234", "0x800102C4", "0x80010344", "0x8002012C", "0x80020160", "0x80020178", "0x80020190",
+    "0x80021C94", "0x80021CA4", "0x80021CB4", "0x80021CC4", "0x80028188", "0x80028410", "0x80028674", "0x80028970",
+    "0x80028BD0", "0x80028ECC", "0x80029040", "0x8002925C", "0x80029424", "0x80029444", "0x8002960C", "0x800297BC",
+    "0x8002980C", "0x8002985C", "0x800299B4", "0x800299D4", "0x80029BC4", "0x80029D84", "0x80029DD4", "0x80029E24",
+    "0x80029E78", "0x8002A06C", "0x8002A08C", "0x8002A258", "0x8002A408", "0x8002A458", "0x8002A4A8", "0x8002A600",
+    "0x8002A620", "0x8002A814", "0x8002A9D4", "0x8002AA24", "0x8002AA74", "0x8002AAC8", "0x8002AC50", "0x8002AC70",
+    "0x8002AE14", "0x8002AE64", "0x8002AEB4", "0x8002AF7C", "0x8002AF9C", "0x8002B174", "0x8002B1C4", "0x8002B214",
+    "0x8002B284", "0x8002B4B8", "0x8002B4D8", "0x8002B610", "0x8002B62C", "0x8002B648", "0x8002B7C8", "0x8002B7E8",
+    "0x8002B950", "0x8002B96C", "0x8002B98C", "0x8002B9A8", "0x8002BB50", "0x8002BB70", "0x8002BCA8", "0x8002BCC4",
+    "0x8002BCE0", "0x8002BDF0", "0x8002BE10", "0x8002BF80", "0x8002BF9C", "0x8002BFBC", "0x8002BFD8", "0x8002C29C",
+    "0x8002C2E4", "0x8002C32C", "0x8002C378", "0x8002C594", "0x8002C774", "0x8002C988", "0x8002CB58", "0x8002CCB4",
+    "0x8002D024", "0x8002D06C", "0x8002D0B4", "0x8002D100", "0x8002D2A4", "0x8002D484", "0x8002D698", "0x8002D868",
+    "0x8002DDD8", "0x8002DE20", "0x8002DE68", "0x8002DEB4", "0x80031A10", "0x80031A44", "0x80031AD8", "0x80031B64",
+    "0x800322EC", "0x800AFC88", "0x800AFCD4", "0x800AFCD8", "0x800AFCDC", "0x800AFD00",
 ]
 
 [runtime]
@@ -64,9 +82,12 @@ guest_cycle_scale_batch = true
 [video]
 renderer = "opengl"
 aspect_ratio = "4:3"
-# Steady geometry (PGXP) needs the PGXP build flavour (CMakeLists.txt) and stays off until a mod switches it on.
+# Steady geometry (PGXP) needs the PGXP build flavour (CMakeLists.txt). Off until src/rr3d_geometry.c switches it on.
 pgxp_mod_only = true
 pgxp_depth_buffer = false
+# Texture levels against shimmer far away. They work only on corners that PGXP follows, so not on the original geometry.
+texture_lod = "mipmap"
+anisotropic_filtering = 8
 
 [controller]
 default_mode = "digital"

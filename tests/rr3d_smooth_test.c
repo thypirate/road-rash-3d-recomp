@@ -10,6 +10,7 @@
 #include "cpu_state.h"
 #include "mod_plugins.h"
 #include "rr3d_blend.h"
+#include "rr3d_smooth.h"
 
 #define MODE 0x8010F640u
 #define TIME 0x8010F644u
@@ -97,6 +98,17 @@ int psx_mod_register_function_filter_plugin(const char* id, uint32_t a, PSXModFu
     g_hook[g_hooks++].filter = f;
     return 1;
 }
+/* src/rr3d_riders.c has its own test. Here: 1 = the riders are worked out and not put back yet. */
+static int g_rider_poses, g_riders_forgotten;
+static int32_t g_lean;
+void rr3d_riders_register(const char* id) { CHECK(!strcmp(id, "rr3d.smooth"), "one plugin"); }
+void rr3d_riders_forget(void) { g_rider_poses = -1; g_riders_forgotten++; }
+void rr3d_riders_picture(void) {
+    g_rider_poses = 1;
+    g_lean = rr3d_shown_word(BIKE + 684u);
+}
+void rr3d_riders_drawn(void) { g_rider_poses = 0; }
+unsigned long long rr3d_riders_fades(void) { return 0; }
 void psx_mod_set_guest_cycle_scale_gate(int on) { g_gate = on != 0; }
 void psx_mod_set_gpu_time_scale(uint32_t n) { g_gpu = n; }
 uint32_t psx_mod_read_word(uint32_t a) { return rd(a); }
@@ -150,7 +162,9 @@ static const int16_t TURNED[2][10] = {
 static void turn_to(uint32_t o, const int16_t* rotation) { memcpy(g_ram + ((o + ROTATION) & 0x1FFFFFu), rotation, 20); }
 static void step(void) {
     const int32_t t = (int32_t)rd(ELAPSED);
+    CHECK(!g_rider_poses, "the race sees the poses of the game");
     if (!t) return;
+    wr(BIKE + 684u, rd(CLOCK) * 100u + 1000u);
     wr(CLOCK, rd(CLOCK) + (uint32_t)t);
     if (g_all) { /* every word that a halfway picture can change */
         static const uint32_t P[7][3] = {{BIKE, 0x4AC, 18},        {0x800CB348u, 0x26C, 18}, {0x800CDEF8u, 0x214, 16},
@@ -201,7 +215,9 @@ static void draw(void) {
     for (uint32_t i = 11; i < 45; i++)
         wr(SMOKE + i * 4u, rd(SMOKE + i * 4u) + i);
     if (!call(0x800A6368u, 0x80033508u, 0, 0)) g_random = g_random * 5u + 1u;
+    CHECK(g_rider_poses || rd(CLOCK) == 0, "smooth poses until the scene is drawn");
     (void)call(0x8001C0CCu, 0, 0, 0);
+    CHECK(!g_rider_poses, "then those of the game");
     g_hud_bike = (int32_t)rd(BIKE + POSITION);
     wr(HUD_COUNT, rd(HUD_COUNT) + 1u);
     if (!call(0x8001D3A0u, 0, 0, 0)) g_slides++;
@@ -311,7 +327,7 @@ static void same_race(void) {
               "fast only when smooth, not in the wait");
     }
     CHECK(sum[0] == sum[1], "the race is the same");
-    CHECK(wheel[0] == wheel[1], "wheels");
+    CHECK(wheel[0] - wheel[1] == 22000u << 17, "wheels: the last picture is halfway, half a step ahead");
     CHECK(smoke[0] == smoke[1], "smoke");
     CHECK(pads[0] == pads[1] && slides[0] == slides[1], "pads and slides");
     CHECK(sounds[0] == sounds[1], "sound check");
@@ -322,9 +338,11 @@ static void pictures(void) {
     turn(1); /* steps by 10 ticks and prepares halfway */
     const int32_t camera = (int32_t)rd(CAMERA + POSITION);
     CHECK(g_ready_bike == 5000 && g_ready_car == -2500 && camera == 5000, "halfway in the prepared picture");
+    CHECK(g_lean == 500, "the lean halfway");
     CHECK(g_pose_clock == 5 && rd(CLOCK) == 10, "poses halfway, race clock real");
     turn(1); /* between: draws the halfway picture, prepares the real one */
     CHECK(g_shown_bike == 5000 && g_shown_car == -2500 && g_shown_camera == 5000, "halfway picture shown");
+    CHECK(g_lean == 1000, "the lean as it is");
     CHECK(g_hud_bike == 10000, "the HUD sees the real places");
     CHECK(g_shown_heading == (0xABCD0000u | 4u), "camera heading halfway, upper half kept");
     CHECK(g_ready_bike == 10000 && rd(BIKE + POSITION) == 10000 && rd(CLOCK) == 10 && g_pose_clock == 10,
@@ -334,7 +352,9 @@ static void pictures(void) {
     CHECK(rd(CLOCK) == 20, "the next step gets the time of both turns");
     int32_t last = g_shown_bike;
     for (int i = 0; i < 30; i++) {
+        const uint32_t wheel = rd(WHEEL + 40u);
         turn(1);
+        CHECK(wheel - rd(WHEEL + 40u) == 22000u << 17, "wheels turn by half a step in every picture");
         CHECK(g_shown_bike - last == 5000, "every picture moves by the same way");
         last = g_shown_bike;
     }
@@ -349,6 +369,11 @@ static void cuts(void) {
     g_view = 1;
     turn(1);
     CHECK(g_ready_bike == 20000 && g_ready_car == -10000, "another view: everything is shown at once");
+    const uint32_t wheel = rd(WHEEL + 40u);
+    turn(1);
+    CHECK(rd(WHEEL + 40u) == wheel, "no halfway picture: the wheel waits");
+    turn(1);
+    CHECK(wheel - rd(WHEEL + 40u) == 44000u << 17, "and takes its whole step");
     first_pair();
     g_jump = 1;
     turn(1);
@@ -421,7 +446,9 @@ static void load_and_leave(void) {
     turn(1);
     turn(1);
     memcpy(g_ram, kept, sizeof g_ram);
+    const int forgotten = g_riders_forgotten;
     g_loaded();
+    CHECK(g_riders_forgotten == forgotten + 1, "a load: the riders start anew");
     (void)call(0x8001C0CCu, 0, 0, 0);
     (void)call(0x80023AECu, 0, 0, 0);
     (void)call(0x8001EF78u, 0, 0, 0);

@@ -15,7 +15,7 @@ framework (PolyForm Noncommercial 1.0.0). Two goals, in order:
 
 The repo is `thypirate/road-rash-3d-recomp`, private for now. It is days old: `VERSION` is 0.1.0, nothing is
 released, and there is no build kit yet. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
-start, because both are part of the savestate format. PGXP does nothing until a mod switches it on.
+start, because both are part of the savestate format. PGXP does nothing until Steady Geometry switches it on.
 
 The layout is PSXRecomp's New Project Layout: game code and config at the root, `psxrecomp/` as a submodule on the
 fork `thypirate/psxrecomp`, branch `main`, and `recomp-ui/` (the launcher) on the fork `thypirate/recomp-ui`, branch
@@ -39,13 +39,15 @@ On 30 December 2026:
   the owner rode course 1 with it. 21:9 is not built.
 - Distant Models is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode course 1 with it
   at 60.
+- Steady Geometry is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode two races with
+  it.
 - Not tested: a whole game played by a person, sound by ear, Big Game mode, saving and loading a game, Linux
   and macOS. No build kit and no release.
 
 ## Smooth Motion
 
-`src/rr3d_smooth.c` (plugin), `src/rr3d_blend.h` (calculations), option package `rr3d.enhancement.smooth-motion`:
-`smooth` (default) or `original`. The option can change during a race.
+`src/rr3d_smooth.c` (plugin), `src/rr3d_riders.c` (riders), `src/rr3d_blend.h` (calculations), option package
+`rr3d.enhancement.smooth-motion`: `smooth` (default) or `original`. The option can change during a race.
 
 - One turn of the race loop (from 0x8001F634) reads the pads, ticks the clock, draws the picture that the turn before
   prepared, steps the race (0x8001F140), prepares the next picture (from 0x80022464) and waits for the swap.
@@ -57,6 +59,13 @@ On 30 December 2026:
 - It needs `[timing] guest_cycle_scale` and a faster GPU, only while a race runs. The savestate holds the CPU gate,
   but not the GPU scale, so the plugin sets both after a load.
 - The race and the smoke use the same random numbers. The turn between two steps must not take one.
+- Riders: the game blends two poses of a clip only for the finest model, follows the lean in whole poses and starts a
+  new clip at once. The plugin blends every model, lets the lean follow softly and fades a jump out in 0.16 seconds.
+- The race must not see the smooth poses. The game works out its own pose first (0x80091928, called twice), and that is
+  put back after the drawing. For people on foot the game makes the collision box from the body and its offset before
+  that, so these two are never changed. A ride with steering keys on level 3 fails without this rule; one without keys
+  does not show it.
+- A wheel turns by half its step in each of the two pictures.
 - A change of `mod_function_entry_funcs` in `game.toml` needs `generate` and a rebuild. `RR3D_60FPS=0` or `1`
   overrides the option for test runs. The debug command `mod_cmd` with the name `rr3d_smooth` shows the counters.
 - Test without the disc, in the project folder:
@@ -65,6 +74,9 @@ On 30 December 2026:
 clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
   tests/rr3d_smooth_test.c src/rr3d_smooth.c -o build-win/rr3d_smooth_test.exe
 build-win/rr3d_smooth_test.exe
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_riders_test.c src/rr3d_riders.c -o build-win/rr3d_riders_test.exe
+build-win/rr3d_riders_test.exe
 ```
 
 ## Widescreen
@@ -122,6 +134,34 @@ option can change during a race. It uses only the models of the game.
 clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
   tests/rr3d_models_test.c src/rr3d_models.c -o build-win/rr3d_models_test.exe
 build-win/rr3d_models_test.exe
+```
+
+## Steady Geometry
+
+`src/rr3d_geometry.c` (plugin), option package `rr3d.enhancement.geometry`: `steady` (default) or `original`. The option
+can change during a race.
+
+- The console rounds each projected corner to a whole pixel and maps textures without depth. That bends and shakes road
+  lines, the edge of the road and its grain. The framework's PGXP draws with the exact places and depths instead.
+- PGXP can follow every load and store. That made the main thread 60 to 70 % slower in a race. So in a race the
+  plugin switches this off (`pgxp_set_manual_transport`), and its table `SITES` names the 99 places where the game copies
+  corners: from the GTE into a table, from a table into a drawing packet, and for the area test.
+  11 more hooks sit on the area tests (NCLIP): only there may the exact corner go into the GTE register, because
+  moving a value into it makes PGXP forget the exact place. This costs 2 to 12 %, and the hooks cost `original` about
+  3 %. Menus use the full tracking.
+- The area test must use the exact places too. Otherwise thin and far faces get lost.
+- `texture_lod` and `anisotropic_filtering` in `game.toml` are against shimmer. They only work on corners with a known
+  depth, so they do nothing with `original`.
+- The plugin changes no memory and no registers of the game, except the result of the area test.
+- `RR3D_GEOMETRY=0` or `1` overrides the option for test runs. `RR3D_GEOMETRY_ALL=1` uses the full tracking in races
+  too: compare with it after a change of the table. The debug command `mod_cmd` with the name `rr3d_geometry` shows
+  the state and takes `on`, `off`, `all` and `hand`; `geom_correction` counts faces with and without exact corners.
+- Test without the disc, in the project folder:
+
+```bash
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_geometry_test.c src/rr3d_geometry.c -o build-win/rr3d_geometry_test.exe
+build-win/rr3d_geometry_test.exe
 ```
 
 ## Disc facts
@@ -212,8 +252,8 @@ sides, because the pads are read at different ticks: compare at the same race cl
   `psx_symbols.h` comes from `tools/sync_symbols.py` and `symbols.toml`.
 - `generated/` (gitignored): recompiled game C, produced locally from the player's own disc. Never committed, never
   hand-edited.
-- `mods/preloaded/`: option packages, `rr3d.enhancement.smooth-motion`, `rr3d.enhancement.widescreen` and
-  `rr3d.enhancement.distant-models`.
+- `mods/preloaded/`: option packages, `rr3d.enhancement.smooth-motion`, `rr3d.enhancement.widescreen`,
+  `rr3d.enhancement.distant-models` and `rr3d.enhancement.geometry`.
 - `src/`: this port's own code. `tests/`: tests that need no disc.
 - `assets/`: the app icon. `packaging/`: packaging files and player instructions. `scripts/`: release
   packaging scripts from the template, not used yet.
