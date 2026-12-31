@@ -64,7 +64,7 @@ psxrecomp_add_game_runtime(psx-runtime
     EXTRAS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_smooth.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_riders.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_widescreen.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_models.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_geometry.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_controls.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_controls.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_game_menu.c"
     CODEGEN_SETUP_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/codegen_setup.c"
 )
 
@@ -80,3 +80,9 @@ foreach(_PSX_RUNTIME_CONFIG game.toml game_options.toml)
             VERBATIM)
     endif()
 endforeach()
+
+# The in-game menu, save states and launcher in the style of the game's menus, drawn by the shared code
+# (port-common/menu, MIT; the fonts are Courier Prime and Yanone Kaffeesatz, SIL OFL). src/rr3d_game_menu.c hands it to
+# recomp-ui.
+include("${CMAKE_CURRENT_SOURCE_DIR}/port-common/cmake/menu.cmake")
+psx_port_add_menu_look(psx-runtime road_rash courierprime_bold yanonekaffeesatz_bold)

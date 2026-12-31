@@ -15,10 +15,13 @@
  *
  * The triggers also send L2 and R2. In a race those two buttons move to a click of the left and the right stick. In the
  * layout with manual gears the triggers stay buttons: they change gear.
+ * Select changes the view as soon as it goes down. But Select + L3 opens the menu of this port, and with R1, L1 and R3
+ * it is a shortcut as well. So in a race the game gets Select when it is let go, and not at all after a shortcut.
  * A keyboard stays a digital pad. "Original" changes nothing. */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "cpu_state.h"
 #include "mod_plugins.h"
@@ -42,6 +45,7 @@
 #define FROM_PEDALS 0x800518C8u
 
 /* PlayStation pad bits, 0 = pressed */
+#define PAD_SELECT 0x0001u
 #define PAD_L3 0x0002u
 #define PAD_R3 0x0004u
 #define PAD_RIGHT 0x0020u
@@ -61,9 +65,13 @@
 #define STICK_DEAD 14
 #define TRIGGER_DEAD 20
 
+#define TAP 6            /* pad reads that Select then stays down: a slow race step still sees it */
+#define MENU_WAS_OPEN 150 /* milliseconds between two pad reads: the menu opens before the pad is read again */
+
 static int s_modern;
 static int s_steer, s_pedals;        /* this part is analog now */
 static int s_x, s_gas;               /* -127 to 127: right, throttle */
+static int s_select, s_shortcut, s_tap; /* Select is down, a shortcut came with it, pad reads left */
 static uint32_t s_pad = 0xFFFFu;     /* the real buttons, without the stick */
 
 static int spread(int v, int dead, int most) { /* 0 to most: 0, or 34 to 127 */
@@ -79,6 +87,23 @@ static int stick(uint32_t v) {
 static int has_button(uint32_t which) {
     return psx_mod_read_word(psx_mod_read_word(LAYOUT_TABLE) + which) >= FIRST_REAL_BUTTON;
 }
+static int64_t now(void) {
+    struct timespec t;
+    return timespec_get(&t, TIME_UTC) ? (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000 : 0;
+}
+static uint32_t late_select(uint32_t b) {
+    static int64_t last;
+    const int64_t at = now(), gap = at - last;
+    const int down = !(b & PAD_SELECT);
+    last = at;
+    if (down && !s_select) s_shortcut = 0;
+    if ((~b & (PAD_L3 | PAD_R3 | PAD_L1 | PAD_R1)) || gap > MENU_WAS_OPEN) s_shortcut = 1;
+    if (!down && s_select && !s_shortcut) s_tap = TAP;
+    s_select = down;
+    if (!s_tap) return b | PAD_SELECT;
+    s_tap--;
+    return b & ~PAD_SELECT;
+}
 static int transform(const PSXModPadFrame* in, PSXModPadOutput* out) {
     const int gamepad = (in->host_flags & PSX_MOD_PAD_HOST_GAMEPAD) != 0;
     s_x = s_gas = 0;
@@ -86,8 +111,16 @@ static int transform(const PSXModPadFrame* in, PSXModPadOutput* out) {
     if (!gamepad) return 0;
     s_x = stick(in->lx);
     s_gas = -stick(in->ry);
-    if (psx_mod_read_byte(MODE) != 1u || has_button(GEAR_DOWN)) return 0;
-    uint32_t b = out->buttons & 0xFFFFu;
+    if (psx_mod_read_byte(MODE) != 1u) {
+        s_select = s_tap = 0;
+        return 0;
+    }
+    /* the real buttons decide: a trigger is no shortcut */
+    uint32_t b = (out->buttons & 0xFFFFu & ~PAD_SELECT) | (late_select(s_pad) & PAD_SELECT);
+    if (has_button(GEAR_DOWN)) {
+        out->buttons = b;
+        return 1;
+    }
     if (in->host_flags & PSX_MOD_PAD_HOST_RT) {
         const int gas = spread((int)in->host_rt, TRIGGER_DEAD, 240);
         if (gas > s_gas && s_gas >= 0) s_gas = gas;
@@ -141,7 +174,7 @@ static void curve(struct CPUState* cpu, uint32_t a) {
     if (s_pedals && cpu->gpr[31] == FROM_PEDALS) cpu->gpr[4] = axis(-s_gas);
 }
 
-static void forget(void) { s_steer = s_pedals = 0; }
+static void forget(void) { s_steer = s_pedals = s_select = s_tap = 0; }
 static void choose(void) {
     static const PSXModPadTransform T = {sizeof T, PSX_MOD_PAD_TYPE_BIT(PSX_MOD_PAD_DIGITAL), PSX_MOD_PAD_DIGITAL,
                                          transform};
