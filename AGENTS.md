@@ -18,7 +18,7 @@ submodule on the owner's fork `thypirate/psxrecomp`, branch `main`. The launcher
 All game code is in `SLUS_005.24`: there are no overlays, and the game does not change its own code. The disc has one
 data track and no CD audio. The engine is related to the later *Road Rash: Jailbreak*, but no address from that game
 applies here, and no code was copied from its public projects. Races run to the results page, and Smooth Motion
-(`src/rr3d_smooth.c`) shows them at 60 pictures a second. Widescreen (`src/rr3d_widescreen.c`) shows them at 16:9.
+(`src/rr3d_smooth.c`) shows them at 60 pictures a second. Widescreen (`src/rr3d_widescreen.c`) shows them at 16:9 or 21:9.
 Distant Models (`src/rr3d_models.c`) keeps far riders and cars detailed. Steady Geometry
 (`src/rr3d_geometry.c`) keeps road lines and textures steady. Analog Controls
 (`src/rr3d_controls.c`) let a gamepad steer with the stick and use the triggers. The game menu

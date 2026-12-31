@@ -21,7 +21,7 @@ default_enabled = true
 feature = "widescreen"
 id = "aspect"
 label = "Aspect ratio"
-description = "4:3 is the original view. 16:9 shows more at the sides."
+description = "4:3 is the original view. 16:9 and 21:9 show more at the sides."
 group = "Video"
 type = "choice"
 default = "16_9"
@@ -33,6 +33,10 @@ label = "4:3 (original)"
 [[option.choice]]
 value = "16_9"
 label = "16:9 (default)"
+
+[[option.choice]]
+value = "21_9"
+label = "21:9"
 
 [[plugin]]
 feature = "widescreen"

@@ -3,7 +3,8 @@
  * The framework shows more at the left and right of the 384 x 240 picture. The game itself leaves out what is outside
  * its own 4:3 view. While a race is shown, this plugin moves those limits out by the same margin:
  *   - road pieces: two tests compare 21 * |x| with 16 * z, the edge of the 4:3 view, and each corner gets a mark when
- *     it is outside the picture. Faces near the camera are split, and each new corner gets its own mark;
+ *     it is outside the picture. Faces near the camera are split, and each new corner gets its own mark. What is nearer
+ *     than 60 is left out; a wider view sees a wall beside the camera from nearer on;
  *   - the sky: a coloured quad of 384 pixels, and eight pieces of the cloud ring;
  *   - the painted far hills: a ring of 96 columns. The game keeps the 22 columns in front of the camera in video memory
  *     and draws them. A wider view needs some more on each side.
@@ -25,6 +26,10 @@
 #define SIDE_MARKS (RIGHT_MARK | LEFT_MARK)
 #define ROAD_X_SCALE 21
 #define ROAD_Z_SCALE 16
+#define NEAR_MARK 8u
+#define NEAR_LIMIT 60       /* a face with all its corners nearer than this is left out */
+#define DEPTH_POINTER 2484u /* + $gp: 16 bytes for each corner, the depth at + 8 */
+#define SIDES_POINTER 2904u /* + $gp: one byte for each corner with its marks */
 
 /* The far hills: a record behind a pointer in the small data area ($gp + 2664). Halfwords, unless noted. */
 #define HILLS_POINTER 2664u
@@ -47,7 +52,7 @@ static atomic_int s_shown_margin, s_shown_extra, s_shown_wish;
 
 static uint32_t half(uint32_t a) { return psx_mod_read_half(a); }
 
-/* Pixels added on each side: one sixth of the displayed width at 16:9 (61 observed in races). */
+/* Pixels added on each side: one sixth of the displayed width at 16:9 (61 observed in races), 137 at 21:9. */
 static int margin(void) {
     const int m = s_active ? (int)psx_mod_widescreen_view_x_margin() : 0;
     return m > 0 ? m : 0;
@@ -60,13 +65,23 @@ static int race_shown(void) { return s_race; }
 static uint32_t pull_in(uint32_t x, int m) {
     return (uint32_t)((int64_t)(int32_t)x * (SCREEN_W / 2) / (SCREEN_W / 2 + m));
 }
+/* A wall beside the camera reaches the edge of the picture at a smaller depth when the view is wider. With the game's
+ * own limit it ends inside the added strip, and what is behind it shows. */
+static int near_limit(int m) { return NEAR_LIMIT * (SCREEN_W / 2) / (SCREEN_W / 2 + m); }
+
 /* 0x80030980: adjust $a1 before the original shift starts the road piece test. */
 static void piece_corner(struct CPUState* cpu, uint32_t a) {
     (void)a;
     const int m = margin();
     if (m) cpu->gpr[5] = pull_in(cpu->gpr[5], m);
 }
-/* 0x80030B44: adjust $v1 before the same test for part of a piece. */
+/* 0x80030994: $v0 = this corner of the piece is too near ($v1 = 16 * its depth) */
+static void piece_near(struct CPUState* cpu, uint32_t a) {
+    (void)a;
+    const int m = margin();
+    if (m) cpu->gpr[2] = (int32_t)cpu->gpr[3] < ROAD_Z_SCALE * near_limit(m);
+}
+/* 0x80030B44: adjust $v1 before the same test for part of a piece. Its own near limit lies behind the camera. */
 static void part_corner(struct CPUState* cpu, uint32_t a) {
     (void)a;
     const int m = margin();
@@ -75,15 +90,19 @@ static void part_corner(struct CPUState* cpu, uint32_t a) {
 
 /* 0x80024EFC: the corners of a road piece are on the screen now. $s0 = how many; on the stack: their positions and one
  * byte each with the sides where they are outside: 1 = right, 2 = left (4 = below, 8 and 16 = near). The game leaves
- * out a face with all its corners outside at one side. */
+ * out a face with all its corners outside at one side, or all of them nearer than 60. */
 static void piece_corners(struct CPUState* cpu, uint32_t a) {
     (void)a;
     const int m = margin();
     if (!m) return;
     const uint32_t places = psx_mod_read_word(cpu->gpr[29] + 16u), sides = psx_mod_read_word(cpu->gpr[29] + 20u);
+    const uint32_t depths = psx_mod_read_word(cpu->gpr[28] + DEPTH_POINTER) +
+                            (sides - psx_mod_read_word(cpu->gpr[28] + SIDES_POINTER)) * 16u + 8u;
+    const int32_t near = near_limit(m);
     for (uint32_t i = 0; i < cpu->gpr[16]; i++) {
-        const uint8_t old = psx_mod_read_byte(sides + i);
-        if (!(old & SIDE_MARKS)) continue;
+        uint8_t old = psx_mod_read_byte(sides + i);
+        if (!(old & (SIDE_MARKS | NEAR_MARK))) continue;
+        if ((old & NEAR_MARK) && (int32_t)psx_mod_read_word(depths + i * 16u) >= near) old &= (uint8_t)~NEAR_MARK;
         const int x = (int16_t)half(places + i * 4u);
         const unsigned side = x < -m ? LEFT_MARK : x > SCREEN_W + m ? RIGHT_MARK : 0u;
         psx_mod_write_byte(sides + i, (uint8_t)((old & ~SIDE_MARKS) | side));
@@ -113,6 +132,17 @@ static const struct {
     {0x800290ACu, new_corner_t2}, {0x8002C7F0u, new_corner_t2}, {0x8002C9F4u, new_corner_t2},
     {0x8002CBC4u, new_corner_t2}, {0x8002D500u, new_corner_t2}, {0x8002D704u, new_corner_t2},
     {0x8002D8D4u, new_corner_t2},
+};
+
+/* The same places ask before that whether the new corner is nearer than 60 ($v0 = its depth). */
+static void new_corner_near(struct CPUState* cpu, uint32_t a) {
+    (void)a;
+    const int m = margin();
+    if (m && (int32_t)cpu->gpr[2] >= near_limit(m) && (int32_t)cpu->gpr[2] < NEAR_LIMIT) cpu->gpr[2] = NEAR_LIMIT;
+}
+static const uint32_t NEW_CORNERS_NEAR[] = {
+    0x800281D4u, 0x800286BCu, 0x80028C18u, 0x8002908Cu, 0x8002C7D0u,
+    0x8002C9D4u, 0x8002CBA4u, 0x8002D4E0u, 0x8002D6E4u, 0x8002D8B4u,
 };
 
 /* ---- sky ---- */
@@ -256,10 +286,14 @@ PSX_MOD_CONSTRUCTOR(rr3d_register_widescreen) {
     (void)psx_mod_register_function_entry_plugin(ID, 0x80021E08u, race_picture);
     (void)psx_mod_register_instruction_plugin(ID, 0x8003B7A0u, 0x3C04800Cu, other_screen);
     (void)psx_mod_register_instruction_plugin(ID, 0x80030980u, 0x00051080u, piece_corner);
+    (void)psx_mod_register_instruction_plugin(ID, 0x80030994u, 0x00023880u, piece_near);
     (void)psx_mod_register_instruction_plugin(ID, 0x80030B44u, 0x00031080u, part_corner);
     (void)psx_mod_register_instruction_plugin(ID, 0x80024EFCu, 0x8F8209C8u, piece_corners);
     for (size_t i = 0; i < sizeof NEW_CORNERS / sizeof NEW_CORNERS[0]; i++) { /* sltiu $v0, $v0, 385 */
         (void)psx_mod_register_instruction_plugin(ID, NEW_CORNERS[i].at, 0x2C420181u, NEW_CORNERS[i].hook);
+    }
+    for (size_t i = 0; i < sizeof NEW_CORNERS_NEAR / sizeof NEW_CORNERS_NEAR[0]; i++) { /* slti $v0, $v0, 60 */
+        (void)psx_mod_register_instruction_plugin(ID, NEW_CORNERS_NEAR[i], 0x2842003Cu, new_corner_near);
     }
     (void)psx_mod_register_instruction_plugin(ID, 0x80020300u, 0xA482000Eu, sky_quad);
     (void)psx_mod_register_instruction_plugin(ID, 0x80020054u, 0xAFA40018u, clouds_first);
