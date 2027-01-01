@@ -34,7 +34,8 @@ game menu.
 - **Distant Models**: rivals and people on foot keep better models up to about 57 metres, traffic cars at every
   distance. Towns and land keep their roofs, signs and trees as far as the game has loaded them.
 - **Steady Geometry**: road lines stay straight and do not jump, textures do not bend, and bikes and riders do not
-  flicker. The road far away shimmers less. It needs a little more processor time.
+  flicker. The road far away shimmers less, and tyre smoke is soft instead of blocky. It needs a little more processor
+  time.
 - **Analog Controls**: the left stick steers gradually, the right trigger accelerates and the left one brakes. A click
   of the left stick zooms back, a click of the right stick looks back. The D-pad and the other buttons work as before.
   With manual gears the triggers change gear, and the right stick accelerates and brakes.
