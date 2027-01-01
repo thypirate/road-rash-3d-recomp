@@ -72,6 +72,9 @@ On 30 December 2026:
 - A wheel turns by half its step in each of the two pictures.
 - A change of `mod_function_entry_funcs` in `game.toml` needs `generate` and a rebuild. `RR3D_60FPS=0` or `1`
   overrides the option for test runs. The debug command `mod_cmd` with the name `rr3d_smooth` shows the counters.
+- Bikes have animation records too. Their part mask has all bits set, but a bike has only 5 parts, and the part list of its
+  rider follows right behind. Never read or write more parts than the finest version of the object has (`parts_of`): old
+  pointers in the rider's list stop the game.
 - Test without the disc, in the project folder:
 
 ```bash

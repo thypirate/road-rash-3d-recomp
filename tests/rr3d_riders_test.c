@@ -19,6 +19,9 @@
 #define EVENTS(i) (0x80120000u + (i) * 0x100u)
 #define CLIP 0x80130000u
 #define BIKE 0x80131000u
+#define KIND 0x80132000u
+#define VERSIONS 0x80132100u
+#define MODEL 0x80132200u
 
 static uint8_t g_ram[0x200000];
 static CPUState g_cpu;
@@ -121,6 +124,7 @@ static double between(Rot a, Rot b) { /* degrees */
 }
 static Rot (*g_pose)(uint32_t part, double pose, int mirrored);
 static int g_offset[3], g_offset_a_pose;
+static uint32_t g_clip_parts; /* the game moves no more parts than the clip has */
 static double g_shown_pose;
 static int g_shown_side;
 /* The pose routine of one rider: with kind 4 from one clip to the next, else from the clip. */
@@ -152,7 +156,7 @@ static void game_pose(int i) {
     }
     g_shown_pose = pose;
     g_shown_side = side;
-    for (uint32_t j = 0; j < 17; j++)
+    for (uint32_t j = 0; j < g_clip_parts; j++)
         if (rd(r + 2044u) >> j & 1u) put_part(i, j, g_pose(j, pose, side));
     for (uint32_t k = 0; k < 3; k++) wh(OBJECT(i) + 32u + k * 2u, g_offset[k] + (int)(g_offset_a_pose * pose));
     if (*at(e + 1) != 4 && !blends) *at(e + 2) |= 0x20u;
@@ -189,6 +193,7 @@ static void rider(int i) {
     wr(OBJECT(i) + 4u, PARTS(i));
     wr(OBJECT(i) + 588u, BIKE);
     wr(OBJECT(i) + 52u, BIKE);
+    wr(OBJECT(i) + 84u, KIND);
     *at(OBJECT(i) + 9u) = 1;
     for (uint32_t j = 0; j < 18; j++) {
         wr(PARTS(i) + j * 24u, 0xAAAA0000u + j);
@@ -206,6 +211,10 @@ static void begin(void) {
     g_pose = slow;
     memset(g_offset, 0, sizeof g_offset);
     g_offset_a_pose = 0;
+    g_clip_parts = 17;
+    wr(KIND + 8u, VERSIONS);
+    wr(VERSIONS, MODEL);
+    wh(MODEL + 24u, 17);
     wr(CLOCK, (uint32_t)-100);
     wh(CLIP + 16u, 20);
     rider(0);
@@ -274,6 +283,42 @@ static void race_sees_the_game(void) {
     wr(PARTS(0) + 17u * 24u + 4u, 0x77777777u);
     rr3d_riders_drawn();
     CHECK(get_part(0, 1).m[0] * 4096 == 77 && rd(PARTS(0) + 17u * 24u + 4u) == 0x77777777u, "only parts of the model");
+}
+/* A bike has 5 parts, all bits of its mask are set, and the parts of its rider follow. The rider's model can change while
+ * the picture is prepared. */
+static void behind_the_bike(int parts, double degrees, uint32_t pointer) {
+    for (int j = parts; j < 18; j++) {
+        put_part(0, (uint32_t)j, axis_turn(1, 2, 3, degrees + j));
+        wr(PARTS(0) + (uint32_t)j * 24u, pointer + (uint32_t)j);
+    }
+    memcpy(g_ram + 0x1F0000, at(PARTS(0)), 0x400);
+}
+static int untouched(int parts) {
+    const size_t from = (size_t)parts * 24u;
+    return !memcmp(g_ram + 0x1F0000 + from, at(PARTS(0)) + from, 0x400 - from);
+}
+static void a_bike_has_few_parts(void) {
+    for (int parts = 5; parts >= 1; parts -= 4) {
+        begin();
+        wr(RECORD(0) + 2044u, 0xFFFFFFFFu);
+        wh(MODEL + 24u, parts);
+        g_clip_parts = (uint32_t)parts;
+        wr(RECORD(0) + 16u, 4);
+        wr(RECORD(0) + 32u, 5);
+        for (int i = 0; i < 6; i++) {
+            if (i == 2) event(0, 7, 1, 1, 0); /* fades */
+            tick(5);
+            behind_the_bike(parts, 10 * i, 0xBBBB0000u);
+            picture(0);
+            if (i < 2) CHECK(between(get_part(0, 0), slow(0, 4.5, 0)) < 0.1, "the bike is smooth, too");
+            CHECK(untouched(parts), "the picture leaves the parts of the rider alone");
+            behind_the_bike(parts, 90, 0xCCCC0000u); /* another model */
+            rr3d_riders_drawn();
+            CHECK(untouched(parts), "nothing old goes back to the parts of the rider");
+            const Rot want = slow((uint32_t)parts - 1u, 4, i >= 2);
+            CHECK(between(get_part(0, (uint32_t)parts - 1u), want) < 0.05, "the last part of the bike gets the pose of the game");
+        }
+    }
 }
 /* The game works out a pose that stands still only once, for the coarser models. */
 static void poses_that_stand_still(void) {
@@ -678,6 +723,7 @@ int main(void) {
     rr3d_riders_register("test");
     CHECK(g_sites == 4, "four hooks");
     race_sees_the_game();
+    a_bike_has_few_parts();
     poses_that_stand_still();
     on_foot();
     off_is_off();

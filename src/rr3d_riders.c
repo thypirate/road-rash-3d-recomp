@@ -38,7 +38,7 @@
 #define R_POSE_TICKS 24u /* ticks for one pose */
 #define R_REST 32u       /* ticks since this pose began */
 #define R_CLIP 40u
-#define R_PARTS 2044u    /* bit mask of the parts that this model has */
+#define R_PARTS 2044u    /* bit mask of the parts that this model has; all bits are set for a bike */
 #define CLIP_POSES 16u
 #define KIND_HOLD 1u     /* the clip up to a pose; also used for the lean */
 #define KIND_BLEND 4u    /* from one clip to the next */
@@ -46,10 +46,12 @@
 #define EVENT_FLAGS 2u
 #define DONE 0x20u       /* a flag: this pose stands still and is worked out already */
 
-/* An object, here a rider. */
+/* An object, here a rider or a bike. */
 #define O_PARTS 4u       /* its parts, 24 bytes each: a pointer, then the rotation (3 x 3, 4096 = 1.0) */
 #define O_OFFSET 32u     /* three half-words: place of the body */
 #define O_PARENT 52u     /* the bike it sits on */
+#define O_KIND 84u       /* + 8: its versions, the finest first; each begins with its model */
+#define MODEL_PARTS 24u  /* how many parts a model has */
 #define O_STATE 524u     /* 18 to 20 = leaning */
 #define O_BIKE 588u
 #define B_LEAN 684u      /* 65536 = as far as it goes */
@@ -98,6 +100,12 @@ static uint32_t event_of(uint32_t record) { return rd(record + R_EVENTS) + rd(re
 static Rider* rider_of(uint32_t record) {
     const uint32_t from = record - RECORDS;
     return from < RECORD_SIZE * RECORD_COUNT ? &s_rider[from / RECORD_SIZE] : 0;
+}
+/* The parts of an object that move. A bike has only 5, and the list of its rider comes right behind them: what is put back
+ * there can undo a change of the rider's model, and the game then draws parts that do not exist, until it stops. */
+static uint32_t parts_of(uint32_t record, uint32_t object) {
+    const uint32_t finest = rd(rd(rd(object + O_KIND) + 8u)), count = psx_mod_read_half(finest + MODEL_PARTS);
+    return rd(record + R_PARTS) & ((1u << (count < PARTS ? count : PARTS)) - 1u);
 }
 static int smooth(const Rider* r) { return r && !s_own && rr3d_smooth_active(); }
 static double limit(double v, double lo, double hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -170,7 +178,7 @@ static void begin_pose(struct CPUState* cpu, uint32_t a) {
     const uint32_t object = rd(record + R_OBJECT), parts = rd(object + O_PARTS);
     r->kept = 1;
     r->kept_object = object;
-    r->kept_mask = rd(record + R_PARTS) & ((1u << PARTS) - 1u);
+    r->kept_mask = parts_of(record, object);
     for (uint32_t j = 0; j < PARTS; j++)
         if (r->kept_mask >> j & 1u) read_part(parts, j, r->own[j]);
     read_offset(object, r->own_offset);
@@ -308,7 +316,7 @@ static void finish(struct CPUState* cpu, uint32_t a) {
     if (r->kept) psx_mod_write_byte(r->event + EVENT_FLAGS, r->event_flags);
     if (r->worked_out != s_picture) return;
     const uint32_t object = rd(record + R_OBJECT), parts = rd(object + O_PARTS), parent = rd(object + O_PARENT);
-    const uint32_t mask = rd(record + R_PARTS) & ((1u << PARTS) - 1u);
+    const uint32_t mask = parts_of(record, object);
     int16_t now[PARTS][9] = {{0}}, offset[3];
     for (uint32_t j = 0; j < PARTS; j++)
         if (mask >> j & 1u) read_part(parts, j, now[j]);
