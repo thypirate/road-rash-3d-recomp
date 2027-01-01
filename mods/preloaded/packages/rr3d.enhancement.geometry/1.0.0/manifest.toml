@@ -3,7 +3,7 @@ id = "rr3d.enhancement.geometry"
 version = "1.0.0"
 name = "Steady Geometry"
 author = "road-rash-3d-recomp"
-description = "Keeps the exact place and depth of every point: road lines do not jump, textures do not bend, the distant road shimmers less, and bikes and riders do not flicker."
+description = "Keeps the exact place and depth of every point: road lines do not jump, textures do not bend, the distant road shimmers less, bikes and riders do not flicker, and tyre smoke is soft."
 resolver = "declarative"
 save_compatibility = "shared"
 
@@ -13,7 +13,7 @@ game_id = "SLUS-00524"
 [[feature]]
 id = "geometry"
 name = "Steady Geometry"
-description = "Keeps the exact place and depth of every point: road lines do not jump, textures do not bend, the distant road shimmers less, and bikes and riders do not flicker."
+description = "Keeps the exact place and depth of every point: road lines do not jump, textures do not bend, the distant road shimmers less, bikes and riders do not flicker, and tyre smoke is soft."
 group = "Video"
 default_enabled = true
 
@@ -21,7 +21,7 @@ default_enabled = true
 feature = "geometry"
 id = "geometry"
 label = "Steady geometry"
-description = "Original lets road lines jump, textures bend and bikes flicker, as on the console. Steady keeps every point in its exact place, and the parts of a bike in order. It needs a little more processor time."
+description = "Original lets road lines jump, textures bend and bikes flicker, as on the console. Steady keeps every point in its exact place, and the parts of a bike in order, and makes tyre smoke soft. It needs a little more processor time."
 group = "Video"
 type = "choice"
 default = "steady"

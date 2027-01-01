@@ -182,6 +182,10 @@ can change during a race.
   20 faces each time. Now the steps move with the bike (its GTE depth), a rider uses the middle of the own bike, and a
   face keeps its step until it has left it by half a step. One hook before the shift at `0x80031A2C` changes `v1`, which
   the game loads anew right after. Only bikes and riders are changed, no cars and no people on foot.
+- `src/rr3d_smoke.c` belongs to the same option. A puff of smoke (`0x800332B0`) is a tiny picture, enlarged into blocks. The
+  hooks mark the packets that the routine adds to the list (`psx_mod_tag_soft_primitive`), and the framework draws those
+  few with bilinear filtering, whatever the texture filter setting is. Everything else stays sharp, and the game's memory
+  stays as it is. OpenGL is tested in the game. Vulkan has the same code, but nobody has looked at it there.
 - Test without the disc, in the project folder:
 
 ```bash
@@ -191,6 +195,9 @@ build-win/rr3d_geometry_test.exe
 clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
   tests/rr3d_sort_test.c src/rr3d_sort.c -o build-win/rr3d_sort_test.exe
 build-win/rr3d_sort_test.exe
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_smoke_test.c src/rr3d_smoke.c -o build-win/rr3d_smoke_test.exe
+build-win/rr3d_smoke_test.exe
 ```
 
 ## Analog Controls
