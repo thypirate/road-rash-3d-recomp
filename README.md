@@ -15,14 +15,14 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 
 - **Disc**: USA (SLUS-00524). The build checks the disc and refuses other versions.
 - **Races**: races on levels 1 to 3 reached the finish, an arrest or a wreck, and the results page.
-- **Big Game**: the first races, the bike shop, saving and loading were checked. The project owner won level 1 and saved
-  on level 2.
+- **Big Game**: the first races, the bike shop, saving and loading were checked. The project owner won several
+  races on level 1.
 - **Compared with an emulator**: from the start to the first race, the port shows the same screens as Beetle PSX and
   loads the same files in the same order.
 - **Testing**: tests used Windows with OpenGL, mostly without a visible window. The project owner played races in most
   test builds and checked the final Windows kit.
-- **Not tested yet**: a full playthrough, a full memory card, resolutions above 4 times the original, slower PCs,
-  the Software and Vulkan renderers.
+- **Not tested yet**: a full playthrough, winning a level, a full memory card, resolutions above 4 times the original,
+  slower PCs, the Software and Vulkan renderers.
 - **Linux and macOS**: kits exist, but nobody has built or played the game there yet.
 
 # Features
