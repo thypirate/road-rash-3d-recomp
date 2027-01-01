@@ -1,5 +1,7 @@
 # Road Rash 3D Recompiled
 
+![The recompiled port in widescreen: a rider leans into a bend, with rivals ahead](assets/rr3d-bend-with-rivals.jpg)
+
 Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 [psxrecomp](https://github.com/mstan/psxrecomp), using the fork
 [thypirate/psxrecomp](https://github.com/thypirate/psxrecomp) for this game's fixes.
@@ -128,7 +130,7 @@ road-rash-3d-recomp/
 ├── framework_pins.txt             scaffold snapshot of the framework pins
 ├── mods/preloaded/                option packages (Smooth Motion, Widescreen, Distant Models, Steady Geometry,
 │                                  Analog Controls)
-├── assets/                        the app icon
+├── assets/                        the app icon and the README picture
 ├── packaging/                     the build kit: its values, build options and player instructions
 ├── scripts/                       build kit scripts (they start the shared ones in port-common/kit/) and a start check
 ├── recomplauncher.json            profile for RecompLauncher
