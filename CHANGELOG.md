@@ -61,6 +61,6 @@ First release.
 - At 21:9 a hair-thin light line can show on a near hill on level 2.
 - A thin light line between the rear tyre and the fender can come and go as
   the wheel turns.
-- Not tested yet: a full memory card, resolutions above 4 times the original,
-  slower PCs, the Software and Vulkan renderers, and the game on Linux and
-  macOS.
+- Not tested yet: winning a level, a full memory card, resolutions above 4 times
+  the original, slower PCs, the Software and Vulkan renderers, and the game on
+  Linux and macOS.
