@@ -60,7 +60,8 @@ psxrecomp_add_game_runtime(psx-runtime
         "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_widescreen.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_models.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_geometry.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_sort.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_controls.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_game_menu.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_controls.c" "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_attack.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/rr3d_game_menu.c"
 )
 
 # Stage game.toml, game_options.toml and HOW_TO_RUN.txt next to the exe for direct starts from the build folder.

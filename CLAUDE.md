@@ -225,6 +225,26 @@ clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
 build-win/rr3d_controls_test.exe
 ```
 
+## Quick Attack
+
+`src/rr3d_attack.c` (plugin), option package `rr3d.enhancement.quick-attack`, option `attack_speed`: `quick` (default) or
+`original`. The option can change during a race.
+
+- An attack is an animation with a number from 50 to 87 (rider + 524). It starts when the button is let go. A long press
+  plays a wind-up first.
+- The game decides who is hit, and the damage, when the swing starts. The animation only keeps the rider busy. So the
+  option changes no hit, but the next attack can start sooner: 6 punches instead of 3 in 130 pictures at 60 fps.
+- The record of an animation (0x800D9658, 2,392 bytes each) holds the ticks for each pose at + 24. The game sets them
+  when a clip starts. Before the animations move on (0x80091B98, a hook shared with Smooth Motion), the plugin sets two
+  thirds of that number for the player's rider. It leaves every other number alone.
+- Measured at 60 fps: punch 42 to 28 pictures, kick 32 to 22.
+
+```bash
+clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
+  tests/rr3d_attack_test.c src/rr3d_attack.c -o build-win/rr3d_attack_test.exe
+build-win/rr3d_attack_test.exe
+```
+
 ## Game menu, save states and launcher
 
 `src/rr3d_game_menu.c` registers the look `road_rash` from `port-common/menu/` (`look_road_rash*.cpp`, fonts
@@ -360,7 +380,8 @@ sides, because the pads are read at different ticks: compare at the same race cl
 - `generated/` (gitignored): recompiled game C, produced locally from the player's own disc. Never committed, never
   hand-edited.
 - `mods/preloaded/`: option packages, `rr3d.enhancement.smooth-motion`, `rr3d.enhancement.widescreen`,
-  `rr3d.enhancement.distant-models`, `rr3d.enhancement.geometry` and `rr3d.enhancement.controls`.
+  `rr3d.enhancement.distant-models`, `rr3d.enhancement.geometry`, `rr3d.enhancement.controls` and
+  `rr3d.enhancement.quick-attack`.
 - `port-common/`: shared code of these ports (submodule: `thypirate/psx-port-common`, branch `main`).
 - `src/`: this port's own code. `tests/`: tests that need no disc.
 - `assets/`: the app icon. `packaging/`: the build kit's values (`port.env`), build options and player texts.

@@ -21,8 +21,9 @@ applies here, and no code was copied from its public projects. Races run to the 
 (`src/rr3d_smooth.c`) shows them at 60 pictures a second. Widescreen (`src/rr3d_widescreen.c`) shows them at 16:9 or 21:9.
 Distant Models (`src/rr3d_models.c`) keeps far riders, cars and towns detailed. Steady Geometry
 (`src/rr3d_geometry.c`) keeps road lines and textures steady, and bikes free of flicker
-(`src/rr3d_sort.c`). Analog Controls (`src/rr3d_controls.c`) let a gamepad steer with the stick and use the triggers. The game
-menu (`src/rr3d_game_menu.c`) takes its look from the submodule `port-common/` (`thypirate/psx-port-common`, public).
+(`src/rr3d_sort.c`). Analog Controls (`src/rr3d_controls.c`) let a gamepad steer with the stick and use the triggers.
+Quick Attack (`src/rr3d_attack.c`) shortens the attacks of the player's rider. The game menu
+(`src/rr3d_game_menu.c`) takes its look from the submodule `port-common/` (`thypirate/psx-port-common`, public).
 Do not reuse hook sites or byte patterns from other ports.
 
 The generator's first local commit must never be pushed: it holds a local path. `main` starts as a new first commit.

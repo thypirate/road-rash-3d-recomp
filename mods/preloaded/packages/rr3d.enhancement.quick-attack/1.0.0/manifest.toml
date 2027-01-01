@@ -1,0 +1,39 @@
+format_version = 5
+id = "rr3d.enhancement.quick-attack"
+version = "1.0.0"
+name = "Quick Attack"
+author = "road-rash-3d-recomp"
+description = "Makes the punches and kicks of your rider faster."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SLUS-00524"
+
+[[feature]]
+id = "quick-attack"
+name = "Quick Attack"
+description = "Punches and kicks of your rider are 1.5 times as fast."
+group = "Gameplay"
+default_enabled = true
+
+[[option]]
+feature = "quick-attack"
+id = "attack_speed"
+label = "Attack speed"
+description = "Quick: your rider punches, kicks and swings a weapon 1.5 times as fast. Rivals keep their speed, so fights are easier. Original: the speed of the PlayStation game."
+group = "Gameplay"
+type = "choice"
+default = "quick"
+
+[[option.choice]]
+value = "original"
+label = "Original"
+
+[[option.choice]]
+value = "quick"
+label = "Quick (default)"
+
+[[plugin]]
+feature = "quick-attack"
+id = "rr3d.quick-attack"
