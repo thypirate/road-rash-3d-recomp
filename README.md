@@ -17,7 +17,7 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 - **Compared with an emulator**: from the start to the first race, the port shows the same screens as Beetle PSX and
   loads the same files in the same order.
 - **Testing**: tests used Windows with OpenGL, mostly without a visible window. The project owner played races in most
-  test builds.
+  test builds and checked the final Windows kit.
 - **Not tested yet**: a full playthrough, winning a level, a full memory card, resolutions above 4 times the original,
   slower PCs, the Software and Vulkan renderers.
 - **Linux and macOS**: kits exist, but nobody has built or played the game there yet.
