@@ -20,7 +20,7 @@ start, because both are part of the savestate format. PGXP does nothing until St
 The layout is PSXRecomp's New Project Layout: game code and config at the root, `psxrecomp/` as a submodule on the
 fork `thypirate/psxrecomp`, branch `main`, and `recomp-ui/` (the launcher) on the fork `thypirate/recomp-ui`, branch
 `master`. `port-common/` holds code shared by these ports (`thypirate/psx-port-common`, MIT, **public**, branch
-`main`). This port uses only the menu from it.
+`main`). This port uses the menu and the build kit pipeline from it.
 
 **The generator's first local commit must never be pushed: it holds a local path.** `main` starts as a new first
 commit.
@@ -287,6 +287,11 @@ build-win/Road_Rash_3D_Recompiled.exe
 - CMake caches hold absolute paths: after moving the project, delete the build folders and rebuild.
 - Symlinks need admin on Windows, so `disc/` and `bios/` hold copies of the user's dump and BIOS.
 - Don't switch branches in a checkout while a build runs in it.
+- The CMake option `RR3D_FAST_CODE` (on) turns on three framework speed switches: `PSX_DIRECT_GUEST_MEMORY`,
+  `PSX_NATIVE_STATIC_CALLS` and `PSX_NATIVE_TAIL_CHAINS`. They save 6 to 8 % CPU on the main thread in a race. They are
+  part of the savestate format: a build without them refuses the savestates of a build with them, and the other way
+  round. They need the generated game C, so the setup launcher is built without them. Set `RR3D_FAST_CODE`, not the
+  three switches: it overwrites them.
 
 ## Build kits
 
@@ -307,6 +312,8 @@ python scripts/check_kit_options.py
 - `linux-x64` and `macos-universal` need neither the setup launcher nor the cache.
 - A kit is packed from the commit. `--allow-dirty` packs the working copy, for local tests only. Do not change a file
   between the cache and the last kit: the cache belongs to one exact tree.
+- CMake looks for marker texts in the generated game C when the speed switches are on. The stand-in files of
+  `port-common/kit/build_kit_cache.sh` hold these texts.
 - Player builds use link-time optimisation on Windows. In a race they need about 14 % less CPU than `build-win`.
 
 ## Test runs
