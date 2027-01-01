@@ -213,7 +213,11 @@ can change during a race.
   (menu, save states, fast forward, rewind). So in a race the game gets Select when it is let go, for six pad reads, and not at
   all after a shortcut. The menu opens before the pad is read in that picture, so the plugin may never see L3: more than
   150 ms between two pad reads count as an open menu. `original` leaves Select alone.
-- Tests must use the virtual gamepad (`set_input` with `"layer":"host"`). A plain override skips the plugin.
+- `game.toml` locks the pad type to digital (`lock_mode`). Without it, choosing a gamepad in the launcher saves the type
+  "Analog". The plugin may only present a digital pad, so the framework then sent no buttons at all in a race: Cross,
+  Square and the D-pad were dead, and only the triggers and sticks worked.
+- Tests must use the virtual gamepad (`set_input` with `"layer":"host"`). A plain override skips the plugin. Test with
+  the `settings.toml` that the launcher writes as well: `--no-launcher` in a fresh folder does not show such faults.
 
 ```bash
 clang -std=c11 -O1 -Wall -Wextra -Werror -Ipsxrecomp/runtime/include -Isrc \
