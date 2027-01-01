@@ -14,6 +14,19 @@ project(Road_Rash_3D LANGUAGES C CXX)
 option(RR3D_SETUP_HOST "Build the setup launcher (no game C; first-run generate + rebuild wizard)" OFF)
 include("${CMAKE_CURRENT_SOURCE_DIR}/port-common/cmake/port_setup.cmake")
 psx_port_setup(RR3D_SETUP_HOST RoadRash3D)
+
+# The framework's three speed switches: direct memory access and direct calls between the recompiled functions. They need
+# the generated game C, so the setup launcher and a checkout without it build without them. They are part of the savestate
+# format: a build with them refuses savestates of a build without them, and the other way round.
+option(RR3D_FAST_CODE "Use the framework's faster code paths for the game code" ON)
+set(_rr3d_fast OFF)
+if(RR3D_FAST_CODE AND NOT RR3D_SETUP_HOST AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/generated/SLUS_005.24_dispatch.c")
+    set(_rr3d_fast ON)
+endif()
+foreach(_switch PSX_DIRECT_GUEST_MEMORY PSX_NATIVE_STATIC_CALLS PSX_NATIVE_TAIL_CHAINS)
+    set(${_switch} ${_rr3d_fast} CACHE BOOL "Set by RR3D_FAST_CODE" FORCE)
+endforeach()
+
 include("${PSXRECOMP_ROOT}/runtime/runtime.cmake")
 
 # This project's own mod catalog. The FRAMEWORK stages it -- together with its
