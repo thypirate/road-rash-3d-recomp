@@ -98,7 +98,10 @@ texture_lod = "mipmap"
 anisotropic_filtering = 8
 
 [controller]
+# Locked: choosing a gamepad in the launcher would set its type to "Analog". The game then ignores the D-pad, Cross and
+# Square, and Analog Controls (src/rr3d_controls.c), which needs a digital pad, could not put them back.
 default_mode = "digital"
+lock_mode = true
 
 # Online mount gate: digests + track count + optional TOC fingerprint
 # (see docs/NETPLAY.md).
