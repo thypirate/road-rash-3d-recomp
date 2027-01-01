@@ -8,6 +8,10 @@ Releases are build kits on the GitHub Releases page.
 
 ## [Unreleased]
 
+### Added
+
+- New app icon: a rider on a motorcycle, drawn for this port.
+
 ## [0.1.0] - 2027-01-01
 
 First release.
