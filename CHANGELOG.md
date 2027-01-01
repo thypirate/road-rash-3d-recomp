@@ -1,0 +1,55 @@
+# Changelog
+
+This file lists notable changes to the Road Rash 3D port, for players and
+contributors.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Releases are build kits on the GitHub Releases page.
+
+## [Unreleased]
+
+### Added
+
+- **Build kits.** A build kit builds the game on your computer from your own
+  disc (USA, SLUS-00524). On Windows, use `RoadRash3D.exe` or
+  `Build_From_Disc.cmd`; on Linux and macOS, `build_from_disc.sh`. It holds no
+  game data, no game code and no Sony BIOS. The free OpenBIOS is used unless you
+  add your own SCPH-1001 dump.
+- **Smooth Motion.** Races run at up to 60 fps; the original varies, usually
+  from 22 to 28. The race keeps its original speed. Riders and wheels move
+  smoothly, too. Menus and movies keep their own rhythm.
+- **Widescreen.** Races show more of the road, the hills and the sky at the
+  sides: 16:9 by default, with 21:9 and the original 4:3 as choices. Menus and
+  movies stay 4:3.
+- **Distant Models.** Rivals and people on foot keep better models up to about
+  57 metres, and traffic cars at every distance. Towns and land keep their
+  roofs, signs and trees as far as the game has loaded them.
+- **Steady Geometry.** Road lines stay straight and do not jump, textures do not
+  bend, and bikes and riders do not flicker. The road far away shimmers less. It
+  needs a little more processor time.
+- **Analog Controls.** The left stick steers gradually, the right trigger
+  accelerates and the left trigger brakes. A click of the left stick zooms back,
+  a click of the right stick looks back. The D-pad and the other buttons work as
+  before. With manual gears the triggers change gear, and the right stick
+  accelerates and brakes.
+- **Game menu** in the style of the game. F10, or Select and a click of the left
+  stick, opens it. It has the display, graphics and sound settings and all five
+  options above. Of these five, only the aspect ratio restarts the game. You
+  return to the same scene.
+- **Save states.** F7, or Select + R1, opens 12 slots with pictures. A save
+  state loads only in the build that made it; memory cards always carry over.
+- **Launcher** in the same style. It can switch all five options back to the
+  original, and so can the game menu.
+
+### Known limits
+
+- Nobody has finished a full playthrough yet.
+- New stretches of road still appear far ahead when the game loads them.
+- Details can come late when a texture is still loading.
+- A save state made in the pause menu shows 4:3 until the race goes on.
+- At 21:9 a hair-thin light line can show on a near hill on level 2.
+- A thin light line between the rear tyre and the fender can come and go as
+  the wheel turns.
+- Not tested yet: winning a level, a full memory card, resolutions above 4 times
+  the original, slower PCs, the Software and Vulkan renderers, and the game on
+  Linux and macOS.

@@ -13,8 +13,8 @@ framework (PolyForm Noncommercial 1.0.0). Two goals, in order:
 2. **Reproduce and test**: recompile it with PSXRecomp, check the native build against a reference emulator, then add
    modern features that keep the game's feel.
 
-The repo is `thypirate/road-rash-3d-recomp`, private for now. It is days old: `VERSION` is 0.1.0, nothing is
-released. The build kit works on Windows. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
+The repo is `thypirate/road-rash-3d-recomp`, private for now. `VERSION` is 0.1.0, nothing is released. The build kit
+works on Windows. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
 start, because both are part of the savestate format. PGXP does nothing until Steady Geometry switches it on.
 
 The layout is PSXRecomp's New Project Layout: game code and config at the root, `psxrecomp/` as a submodule on the
@@ -27,11 +27,12 @@ commit.
 
 ## Status
 
-On 30 December 2026:
+On 1 January 2027:
 
 - The first Windows build works. With an SCPH-1001 BIOS, with OpenBIOS and with the fast boot, the game reaches the
   menu and starts a race. OpenBIOS needs the framework fix for `strtol` (psxrecomp PR #70): the camera file has
   letters directly behind its numbers.
+- Player builds and `build-win` use the framework's faster code paths (`RR3D_FAST_CODE`, see "Windows build").
 - Whole races run to the results page: finish, arrest and wreck. Compared with Beetle PSX from boot to the race start:
   same screens, same files in the same order.
 - No code of the game's EXE runs interpreted, checked in a chain of race, results, movie, second race and results.
@@ -358,7 +359,10 @@ sides, because the pads are read at different ticks: compare at the same race cl
 - `src/`: this port's own code. `tests/`: tests that need no disc.
 - `assets/`: the app icon. `packaging/`: the build kit's values (`port.env`), build options and player texts.
   `scripts/`: thin wrappers around the shared kit scripts in `port-common/kit/`, and the start check `smoke_boot.py`.
-- `.github/workflows/`: the kit release and its check, manual only. Their pin must be the commit of `port-common/`.
+- `.github/workflows/`: the kit release and its check, manual only. Their pin must be the commit of `port-common/`: move
+  both in one commit. `.github/ISSUE_TEMPLATE/`: the bug form.
+- `CHANGELOG.md`: its version section becomes the release notes. `docs/RELEASING.md`: how to release. `docs/TESTING.md`:
+  the variables for test runs.
 - `recomplauncher.json`: the profile for RecompLauncher.
 - `VERSION`: base version, 0.1.0. `LICENSE`: MIT for this project's own code. `LICENSE-PolyForm.md`: the
   PolyForm Noncommercial files from the PSXRecomp template.
