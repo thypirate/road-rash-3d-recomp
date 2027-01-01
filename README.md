@@ -138,6 +138,7 @@ road-rash-3d-recomp/
 │                                  Analog Controls, the rows of the game menu)
 ├── tests/                         tests that need no disc
 ├── tools/sync_symbols.py          updates psx_symbols.h from symbols.toml
+├── tools/icon/                    the script that draws the app icon
 ├── psxrecomp/                     the framework (submodule: thypirate/psxrecomp fork)
 ├── recomp-ui/                     the launcher (submodule: thypirate/recomp-ui fork)
 ├── port-common/                   code shared by these ports: menu, build kit (submodule: thypirate/psx-port-common)

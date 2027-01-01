@@ -392,7 +392,8 @@ sides, because the pads are read at different ticks: compare at the same race cl
   `rr3d.enhancement.quick-attack`.
 - `port-common/`: shared code of these ports (submodule: `thypirate/psx-port-common`, branch `main`).
 - `src/`: this port's own code. `tests/`: tests that need no disc.
-- `assets/`: the app icon and the README picture. `packaging/`: the build kit's values (`port.env`), build options and player texts.
+- `assets/`: the app icon, drawn by `tools/icon/draw_icon.py` (see `assets/ICON_SOURCE.md`), and the README picture.
+- `packaging/`: the build kit's values (`port.env`), build options and player texts.
   `scripts/`: thin wrappers around the shared kit scripts in `port-common/kit/`, and the start check `smoke_boot.py`.
 - `.github/workflows/`: the kit release and its check, manual only. Their pin must be the commit of `port-common/`: move
   both in one commit. `.github/ISSUE_TEMPLATE/`: the bug form.
