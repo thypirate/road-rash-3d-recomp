@@ -46,8 +46,10 @@ On 1 January 2027:
 - Analog Controls are built and on by default. Tested in hidden runs with a virtual gamepad, not yet with a real one.
 - The game menu, the save states screen and the launcher have the look of the game. Tested in hidden runs.
 - The first Big Game races, saving and loading were tested in hidden runs with the retail BIOS and OpenBIOS.
+- The Windows kit for 0.1.0 passed its hidden checks (both ways to build, menus, memory card, save states), and the
+  owner approved it after a short check. Nothing is published yet.
 - Not tested: a whole game played by a person, winning a level, a full memory card, sound by ear, Linux and macOS.
-  No release. The Linux and macOS kits are packed but were never built or played.
+  The Linux and macOS kits are packed but were never built or played.
 
 ## Smooth Motion
 

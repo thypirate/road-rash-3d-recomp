@@ -8,6 +8,10 @@ Releases are build kits on the GitHub Releases page.
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-01
+
+First release.
+
 ### Added
 
 - **Build kits.** A build kit builds the game on your computer from your own
