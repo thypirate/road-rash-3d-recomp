@@ -19,6 +19,8 @@ static const char* const k_geometry[] = {"Original", "Steady"};
 static const char* const k_geometry_values[] = {"original", "steady"};
 static const char* const k_controls[] = {"Original", "Modern"};
 static const char* const k_controls_values[] = {"original", "modern"};
+static const char* const k_attack[] = {"Original", "Quick"};
+static const char* const k_attack_values[] = {"original", "quick"};
 
 static const RecompUiPsxMenuRow k_rows[] = {
     {.page = "Game", .label = "Frame rate",
@@ -33,6 +35,10 @@ static const RecompUiPsxMenuRow k_rows[] = {
      .help = "Detailed keeps far towns, riders and cars detailed.",
      .choices = k_models, .choice_count = 2, .package = "rr3d.enhancement.distant-models",
      .feature = "distant-models", .option = "distant_models", .values = k_models_values},
+    {.page = "Game", .label = "Attack speed",
+     .help = "Quick makes your punches and kicks 1.5 times as fast.",
+     .choices = k_attack, .choice_count = 2, .package = "rr3d.enhancement.quick-attack",
+     .feature = "quick-attack", .option = "attack_speed", .values = k_attack_values},
     /* Takes the place of the common PGXP row, whose key it names: here the Steady Geometry plugin does that work. */
     {.page = "Graphics", .label = "Steady geometry", .key = "graphics.pgxp",
      .help = "Road lines do not jump and bikes do not flicker.",

@@ -36,13 +36,16 @@ First release.
   a click of the right stick looks back. The D-pad and the other buttons work as
   before. With manual gears the triggers change gear, and the right stick
   accelerates and brakes.
+- **Quick Attack.** Your rider punches, kicks and swings a weapon 1.5 times as
+  fast, so the next attack can follow sooner. Each hit does the same damage, and
+  rivals keep their speed.
 - **Game menu** in the style of the game. F10, or Select and a click of the left
-  stick, opens it. It has the display, graphics and sound settings and all five
-  options above. Of these five, only the aspect ratio restarts the game. You
+  stick, opens it. It has the display, graphics and sound settings and all six
+  options above. Of these six, only the aspect ratio restarts the game. You
   return to the same scene.
 - **Save states.** F7, or Select + R1, opens 12 slots with pictures. A save
   state loads only in the build that made it; memory cards always carry over.
-- **Launcher** in the same style. It can switch all five options back to the
+- **Launcher** in the same style. It can switch all six options back to the
   original, and so can the game menu.
 
 ### Known limits

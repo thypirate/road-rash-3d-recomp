@@ -9,7 +9,7 @@ Road Rash 3D Recompiled - Windows 10 or later (x64)
    takes a few minutes once. A window shows the progress.
 4. Press Play. Your choices are saved.
 
-Launcher settings (all five mods are on by default)
+Launcher settings (all six mods are on by default)
   Settings > Display
     Renderer: OpenGL by default. Only OpenGL is tested with this game.
     Internal resolution: 1x through 32x. 4x is the default.
@@ -30,6 +30,9 @@ Launcher settings (all five mods are on by default)
 
   Mods > Analog Controls
     Controls: Modern by default or Original.
+
+  Mods > Quick Attack
+    Attack speed: Quick by default or Original.
 
 Controller (Controls: Modern)
   Left stick: steer.

@@ -24,7 +24,7 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 
 # Features
 
-All five options are on by default. You can switch each one back to the original on the launcher's Mods page or in the
+All six options are on by default. You can switch each one back to the original on the launcher's Mods page or in the
 game menu.
 
 - **Smooth Motion**: races run at up to 60 fps; the original varies, usually from 22 to 28. The race keeps its original
@@ -38,11 +38,13 @@ game menu.
 - **Analog Controls**: the left stick steers gradually, the right trigger accelerates and the left one brakes. A click
   of the left stick zooms back, a click of the right stick looks back. The D-pad and the other buttons work as before.
   With manual gears the triggers change gear, and the right stick accelerates and brakes.
+- **Quick Attack**: your rider punches, kicks and swings a weapon 1.5 times as fast, so the next attack can follow
+  sooner. Each hit does the same damage, and rivals keep their speed.
 
 Also in this port:
 
 - **Game menu**: F10, or Select and a click of the left stick, opens a menu in the style of the game. It has the
-  display, graphics and sound settings and all five options above. Of these five, only the aspect ratio restarts the
+  display, graphics and sound settings and all six options above. Of these six, only the aspect ratio restarts the
   game. You return to the same scene.
 - **Save states**: F7, or Select + R1, opens 12 slots with pictures. A save state loads only in the build that made it.
   Memory cards always carry over.

@@ -33,7 +33,7 @@ known_crc32 = [
 seeds = "seeds/ghidra_funcs.txt"
 out_dir = "generated"
 strict = true
-# Hooks of src/rr3d_smooth.c, if no other file is named.
+# Hooks of src/rr3d_smooth.c, if no other file is named. src/rr3d_attack.c shares 0x80091B98.
 mod_function_entry_funcs = [
     "0x800A0254", "0x8009FB7C", "0x8001F0C0", "0x8001F140", "0x80022464", "0x80091B98", "0x80023AEC", "0x800332B0",
     "0x800A6368", "0x800234CC", "0x8001C0CC", "0x8001D3A0", "0x8001672C", "0x8001EF78", "0x8009F978", "0x80021E9C",
