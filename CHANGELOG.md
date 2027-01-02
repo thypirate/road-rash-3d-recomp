@@ -11,6 +11,8 @@ Releases are build kits on the GitHub Releases page.
 ### Added
 
 - New app icon: a rider on a motorcycle, drawn for this port.
+- The launcher tells you when a new version is out. It asks GitHub at most once a day and downloads nothing. You can
+  turn it off under Settings, General.
 
 ## [0.1.0] - 2027-01-01
 

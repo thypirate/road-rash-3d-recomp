@@ -99,6 +99,10 @@ pgxp_depth_buffer = false
 texture_lod = "mipmap"
 anisotropic_filtering = 8
 
+[launcher]
+# Where the launcher looks for a newer release, at most once a day. The player can turn it off.
+update_repo = "thypirate/road-rash-3d-recomp"
+
 [controller]
 # Locked: choosing a gamepad in the launcher would set its type to "Analog". The game then ignores the D-pad, Cross and
 # Square, and Analog Controls (src/rr3d_controls.c), which needs a digital pad, could not put them back.
