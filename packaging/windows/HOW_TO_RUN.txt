@@ -1,7 +1,7 @@
 Road Rash 3D Recompiled - Windows 10 or later (x64)
 
-1. Double-click Road_Rash_3D_Recompiled.exe or RoadRash3D.exe in the build
-   kit folder.
+1. Double-click RoadRash3D.exe in the folder you extracted, or
+   Road_Rash_3D_Recompiled.exe beside this file.
 2. If it asks for the disc, choose Road Rash 3D (USA).cue. Keep the .bin
    beside it.
 3. Under BIOS, choose your SCPH1001.BIN if you have one. Otherwise, OpenBIOS
@@ -56,8 +56,10 @@ Back to the defaults
   Delete settings.toml and mods\state.toml next to the exe.
 
 Updating
-  Save to the memory card first. Then build the new kit and copy your old
-  saves folder into it.
+  Save to the memory card first.
+  Build kit: build the new kit and copy your old saves folder into it.
+  Translation pack: translate with the new pack and copy your old
+  game\saves folder into its game folder.
 
 New versions
   The launcher tells you when a new version is out. It asks GitHub at most

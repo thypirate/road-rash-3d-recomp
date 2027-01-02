@@ -3,6 +3,8 @@ Road Rash 3D Recompiled @VERSION@ - build kit (@PLATFORM@)
 Use your own Road Rash 3D disc (USA, SLUS-00524).
 This kit builds the game on your computer. It includes no game data,
 recompiled game code or Sony BIOS. It uses OpenBIOS by default.
+On Windows, the translation pack is the quicker way to play. It needs no
+build tools. Look for "translate" in the file name on the Releases page.
 
 Before you start
   - Use a BIN + CUE dump. Keep the .cue and .bin files together.

@@ -14,8 +14,8 @@ framework (PolyForm Noncommercial 1.0.0). Two goals, in order:
    modern features that keep the game's feel.
 
 The repo is `thypirate/road-rash-3d-recomp`, public since 1 January 2027. The newest release is the one in `VERSION`, as
-build kits only. The build kit works on Windows. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
-start, because both are part of the savestate format. PGXP does nothing until Steady Geometry switches it on.
+build kits and, since 0.3.0, a translation pack for Windows. Both work on Windows. Build choices: `MAX_PLAYERS 1` and
+the PGXP build flavor are on from the start, because both are part of the savestate format. PGXP does nothing until Steady Geometry switches it on.
 
 The layout is PSXRecomp's New Project Layout: game code and config at the root, `psxrecomp/` as a submodule on the
 fork `thypirate/psxrecomp`, branch `main`, and `recomp-ui/` (the launcher) on the fork `thypirate/recomp-ui`, branch
