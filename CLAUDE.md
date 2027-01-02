@@ -13,8 +13,8 @@ framework (PolyForm Noncommercial 1.0.0). Two goals, in order:
 2. **Reproduce and test**: recompile it with PSXRecomp, check the native build against a reference emulator, then add
    modern features that keep the game's feel.
 
-The repo is `thypirate/road-rash-3d-recomp`, private for now. `VERSION` is 0.1.0, nothing is released. The build kit
-works on Windows. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
+The repo is `thypirate/road-rash-3d-recomp`, public since 1 January 2027. The newest release is the one in `VERSION`, as
+build kits only. The build kit works on Windows. Build choices: `MAX_PLAYERS 1` and the PGXP build flavor are on from the
 start, because both are part of the savestate format. PGXP does nothing until Steady Geometry switches it on.
 
 The layout is PSXRecomp's New Project Layout: game code and config at the root, `psxrecomp/` as a submodule on the
@@ -400,7 +400,7 @@ sides, because the pads are read at different ticks: compare at the same race cl
 - `CHANGELOG.md`: its version section becomes the release notes. `docs/RELEASING.md`: how to release. `docs/TESTING.md`:
   the variables for test runs.
 - `recomplauncher.json`: the profile for RecompLauncher.
-- `VERSION`: base version, 0.1.0. `LICENSE`: MIT for this project's own code. `LICENSE-PolyForm.md`: the
+- `VERSION`: the only place for the version. `LICENSE`: MIT for this project's own code. `LICENSE-PolyForm.md`: the
   PolyForm Noncommercial files from the PSXRecomp template.
 
 ## Rules

@@ -13,7 +13,7 @@ release.
 A static-recompilation port of **Road Rash 3D (USA)** (one disc: SLUS-00524, 1998, Electronic Arts) on
 [PSXRecomp](https://github.com/mstan/psxrecomp) (PolyForm Noncommercial 1.0.0). The framework is the `psxrecomp/`
 submodule on the owner's fork `thypirate/psxrecomp`, branch `main`. The launcher is `recomp-ui/` on the fork
-`thypirate/recomp-ui`, branch `master`. The repo is private for now, `VERSION` is 0.1.0, and nothing is released.
+`thypirate/recomp-ui`, branch `master`. The repo is public. The newest release is the one in `VERSION`.
 
 All game code is in `SLUS_005.24`: there are no overlays, and the game does not change its own code. The disc has one
 data track and no CD audio. The engine is related to the later *Road Rash: Jailbreak*, but no address from that game
