@@ -8,11 +8,25 @@ Releases are build kits on the GitHub Releases page.
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-02
+
 ### Added
 
 - New app icon: a rider on a motorcycle, drawn for this port.
-- The launcher tells you when a new version is out. It asks GitHub at most once a day and downloads nothing. You can
-  turn it off under Settings, General.
+- The launcher tells you when a new version is out. It asks GitHub at most once a day and downloads nothing.
+  You can turn it off under Settings, General. You first see it when a version after 0.2.0 comes out.
+
+### Fixed
+
+- **Vulkan: changing the size of the widescreen picture can no longer hang the game** or upset the graphics driver.
+  After a serious graphics error, the picture stops while the game keeps running instead of crashing. Only builds made
+  with the Vulkan SDK installed have the Vulkan renderer. Vulkan is not tested with this game. OpenGL is the default
+  and never had this fault.
+
+### Changed
+
+- **Framework updated to PSXRecomp 0e452d02.** Nothing changes in the game itself. Save to the memory card before the
+  update: a save state loads only in the build that made it.
 
 ## [0.1.0] - 2027-01-01
 

@@ -54,8 +54,8 @@ Also in this port:
   Memory cards always carry over.
 - **Launcher** in the same style. All pictures of the menu and the launcher are drawn by code, there is no game art.
 - **Notice of a new version** in the launcher. The launcher tells you when a new version is out. It asks GitHub at most
-  once a day and downloads nothing. GitHub sees your internet address, as with every visit. You can turn it
-  off under Settings, General.
+  once a day and downloads nothing. GitHub sees your internet address, as with every visit. You can turn it off under
+  Settings, General.
 
 |            |                                 |
 | ---------- | ------------------------------- |
