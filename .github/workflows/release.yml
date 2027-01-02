@@ -25,6 +25,11 @@ on:
         required: false
         type: boolean
         default: false
+      translate_pack:
+        description: 'Also build the Windows translation pack, as an artifact for the disc check (never published here)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,10 +42,11 @@ jobs:
   kit:
     permissions:
       contents: write
-    uses: thypirate/psx-port-common/.github/workflows/kit-release.yml@5977aa1a6f43801485625acf6c497320df004b48
+    uses: thypirate/psx-port-common/.github/workflows/kit-release.yml@4a4ce0f166745314bb857fd2afbdf06ff20668ad
     with:
       version: ${{ inputs.version }}
       publish: ${{ inputs.publish }}
       prerelease: ${{ inputs.prerelease }}
       skip_macos_verify: ${{ inputs.skip_macos_verify }}
+      translate_pack: ${{ inputs.translate_pack }}
       stable_releases: ${{ vars.RR3D_STABLE_RELEASES == 'true' }}
