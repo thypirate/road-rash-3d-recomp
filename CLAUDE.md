@@ -43,7 +43,8 @@ On 1 January 2027:
   at 60, with its towns and land along the road too.
 - Steady Geometry is built and on by default. Tested in hidden runs on levels 1 to 3, and the owner rode two races with
   it, and course 1 with its steady order of bikes and riders at 60.
-- Analog Controls are built and on by default. Tested in hidden runs with a virtual gamepad, not yet with a real one.
+- Analog Controls are built and on by default. Tested in hidden runs with a virtual gamepad. With a real one,
+  the owner made one ride of about a minute (Xbox One controller).
 - The game menu, the save states screen and the launcher have the look of the game. Tested in hidden runs.
 - The first Big Game races, saving and loading were tested in hidden runs with the retail BIOS and OpenBIOS.
   The owner won several races on level 1 and saved there (1 January 2027). Nobody has won a level yet.
@@ -264,7 +265,8 @@ Courier Prime and Yanone Kaffeesatz).
   package, feature, option and value ids must match `mods/preloaded/packages/`. All other rows come from
   `port-common/menu/menu_look.cpp`.
 - "Steady geometry" names the key `graphics.pgxp`. So it takes the place of the common row "PGXP precision".
-- Only the aspect ratio needs a restart of the game. The other options change during a race.
+- Of this port's own options, only the aspect ratio needs a restart of the game. The others change during a race. The
+  common rows for the renderer, the render thread and the CRT filter restart the game too.
 - The owner approved the design on 31 December 2026. Everything is drawn from plain shapes, with no game art.
 - A change of the look goes into `thypirate/psx-port-common`, on its own branch. Push that repo before this one. It is
   public, so ask the owner before a push that names this game.
@@ -429,13 +431,13 @@ sides, because the pads are read at different ticks: compare at the same race cl
   owner has tested and OK'd the change; push and open PRs only when asked (push the fork first when the submodule
   pointer moved). Subjects `feat: …`, `fix: …`, `chore: …`; the body says why and gives the evidence. PRs are merged
   with merge commits; afterwards, offer to delete the branch.
-- **Remote.** GitHub `thypirate/road-rash-3d-recomp`, private for now. Non-commercial use only: players bring their
-  own disc and BIOS.
+- **Remote.** GitHub `thypirate/road-rash-3d-recomp` (public). Non-commercial use only: players bring their own disc
+  and BIOS.
 
 ## Conventions
 
 - `scratchpad.md` (local) is the running log: baseline facts, findings, decisions, open questions, and a "Session
-  handoff" at the end. `plan.md` (local) holds the phases and the next steps. Read both first; update both after every
+  handoff" at the top. `plan.md` (local) holds the phases and the next steps. Read both first; update both after every
   change or decision.
 - **Learn from the earlier ports** for framework and build work: Porsche Challenge
   (`thypirate/porsche-challenge-recomp`), the Syphon Filter ports (`thypirate/syphon-filter-1-recomp`,
