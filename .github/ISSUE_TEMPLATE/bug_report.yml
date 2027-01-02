@@ -10,9 +10,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: Kit version
-      description: The version of the build kit you downloaded.
-      placeholder: "v0.2.0"
+      label: Version and download
+      description: The version, and whether you used the translation pack or the build kit.
+      placeholder: "v0.3.0, translation pack"
     validations:
       required: true
   - type: dropdown
@@ -29,8 +29,8 @@ body:
   - type: input
     id: hardware
     attributes:
-      label: Processor and graphics card
-      placeholder: "For example: Ryzen 5 5600, GeForce RTX 3060"
+      label: Processor, graphics card, memory and disk
+      placeholder: "For example: Ryzen 5 5600, GeForce RTX 3060, 16 GB, SSD"
   - type: dropdown
     id: bios
     attributes:

@@ -15,17 +15,18 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 
 - **Disc**: USA (SLUS-00524). The build checks the disc and refuses other versions.
 - **Races**: races on levels 1 to 3 reached the finish, an arrest or a wreck, and the results page.
-- **Big Game**: the first races, the bike shop, saving and loading were checked. The project owner won several
-  races on level 1.
+- **Big Game**: the first races, the bike shop, saving and loading were checked. The project owner won several races on
+  level 1.
 - **Compared with an emulator**: from the start to the first race, the port shows the same screens as Beetle PSX and
   loads the same files in the same order.
 - **Testing**: tests used Windows with OpenGL, mostly without a visible window. The project owner played races in most
-  test builds and checked the final Windows kit.
+  test builds, checked the final Windows kit and tried the translation pack on the same PC.
 - **Not tested yet**: a full playthrough, winning a level, a full memory card, resolutions above 4 times the original,
-  slower PCs, the Software and Vulkan renderers.
-- **Linux and macOS**: the project owner built and played version 0.2.0 on an Apple M1, and the game plays well there.
-  Memory cards and save states work. The game runs at about 50 to 60 fps on that Mac, with some dips. Intel Macs are not
-  tested. A Linux kit exists, but nobody has built or played the game on Linux yet.
+  slower PCs and the Software and Vulkan renderers. The translation pack is also untested on a PC with 8 GB of memory or
+  an ordinary hard disk. Please [report](#report-a-bug) what you find.
+- **Linux and macOS**: the project owner built and played version 0.2.0 on an Apple M1. The game plays well there, at
+  about 50 to 60 fps with some dips. Memory cards and save states work. Intel Macs are untested. A Linux kit exists, but
+  nobody has built or played the game on Linux yet.
 
 # Features
 
@@ -74,20 +75,43 @@ You need:
 - **Your own copy of Road Rash 3D** (PlayStation, USA, SLUS-00524), dumped as BIN + CUE.
 - **Optional: an SCPH-1001 BIOS** from your own console. Without one, the bundled
   [OpenBIOS](https://github.com/grumpycoders/pcsx-redux) (a free PS1 BIOS) is used.
-- Windows 10 or later (64-bit) and about 3 GB of disk space.
+- Windows 10 or later (64-bit).
 
-Get the newest **build kit** from [Releases](../../releases) (on Windows,
-`RoadRash3D-vX.Y.Z-windows-x64-build-kit.zip`). A kit is not the game: it builds the game on your computer from your
-own disc. It holds no game code, disc data or Sony BIOS.
+There are two downloads for Windows on [Releases](../../releases). Neither is the game: both make it on your computer
+from your own disc, and it runs equally fast. They hold no game code, disc data or Sony BIOS.
+
+|                       | Translation pack           | Build kit                         |
+| --------------------- | -------------------------- | --------------------------------- |
+| File name ends in     | `windows-x64-translate.zip` | `windows-x64-build-kit.zip`      |
+| For                   | playing, the easy way      | building the game from its source |
+| Build tools           | none, needs no network     | downloads about 200 MB once       |
+| Disk space            | about 2 GB                 | about 3 GB                        |
+| Time on 16 threads    | about a minute             | 2 to 3 minutes                    |
+| For Linux and macOS   | no                         | yes, each has its own kit         |
+
+## Translation pack
+
+1. Extract the zip to the folder where the game will stay. Do not move the folder later.
+2. Double-click **`RoadRash3D.exe`**, press **Browse Disc** and pick your `.cue` file with its `.bin` beside it.
+   A `.chd` file does not work yet. You can add your own BIOS later, in the launcher of the finished game.
+3. Press **Translate and play**. The window shows progress and time left, then starts the game. Slower PCs need longer.
+   **Cancel** keeps the finished part, and the next try continues there.
+4. Double-click `RoadRash3D.exe` to play again. It goes straight to the game.
+
+Translating needs about 2.3 GB of free memory. The game, its settings and your saves are in the `game` folder. To
+update, save to the memory card, translate with the new pack and copy `game/saves` into its `game` folder.
+
+## Build kit
 
 1. Extract the kit to a short folder, such as `C:\RoadRash`.
 2. Double-click **`RoadRash3D.exe`**. The first start downloads about 200 MB of build tools.
 3. Press **Browse Disc** and pick your disc's `.cue` file. A BIOS is optional.
-4. Press **Generate & rebuild**. It checks the disc, builds the game and starts it. This took 2 to 3
-   minutes on a PC with 16 threads; slower PCs need longer.
+4. Press **Generate & rebuild**. It checks the disc, builds and starts the game. This took 2 to 3 minutes on a PC
+   with 16 threads; slower PCs need longer.
 5. Double-click `RoadRash3D.exe` to play again.
 
-If you built without a BIOS and add your SCPH-1001 dump later, the next start takes a few minutes once.
+With both downloads: if you add your SCPH-1001 dump after you built with OpenBIOS, the next start takes a few minutes
+once.
 
 A disc that is not the expected dump stops the build. `Build_From_Disc.cmd` does the same build in a console window.
 `BUILD_FROM_DISC.txt` has the full Windows, Linux and macOS steps, and `HOW_TO_RUN.txt` lists every option.
@@ -95,9 +119,9 @@ A disc that is not the expected dump stops the build. `Build_From_Disc.cmd` does
 # Report a bug
 
 Found a bug? [Open a bug report](https://github.com/thypirate/road-rash-3d-recomp/issues/new?template=bug_report.yml).
-Include the kit version, system, settings and the race. A screenshot, short video or save state helps. For a crash or
-freeze, attach `psx_last_run_report.json` from the kit or `build-release` folder. It holds folder paths, so replace
-your user name first.
+Include the version, which download you used, system, settings and the race. A screenshot, short video or save state
+helps. For a crash or freeze, attach `psx_last_run_report.json` from the kit, `build-release` or `game` folder. It holds
+folder paths, so replace your user name first.
 
 # What is planned
 
@@ -107,7 +131,7 @@ the original, and there will be no new effects, no new models, no AI art, no onl
 # Build from source
 
 For development. On Windows, in Git Bash, with the retcomm `cmake-clang-v1` toolchain pack.
-Players use the build kit instead (`packaging/kit/BUILD_FROM_DISC.txt`).
+Players use the translation pack or the build kit instead (see [How to play](#how-to-play)).
 
 ```bash
 git submodule update --init --recursive

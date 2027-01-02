@@ -36,3 +36,10 @@ It needs numpy.
 Build the kit both ways: with `RoadRash3D.exe`, and in another fresh folder with `Build_From_Disc.cmd`, the disc and the
 BIOS named. Each build must reach the menu, start a race, save and load a memory card, and load a save state it made
 itself. The owner tests the kit and OKs it before anything is published.
+
+## Translation pack
+
+Run the release workflow with `translate_pack` on. It builds the pack but never publishes it. The shared guide has the
+commands to download it and to check it against the disc. Then test that same zip in a fresh folder: translate through
+the setup window, reach the menu, start a race, save and load a memory card, and start it a second time. Attach the
+tested zip and its `.sha256` file to the release by hand, and add it to the list of downloads in the release notes.
