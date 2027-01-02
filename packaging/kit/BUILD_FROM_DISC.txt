@@ -12,7 +12,9 @@ Before you start
   - Allow about 3 GB of free disk space.
   - The build took 2 to 3 minutes on a fast Windows PC (16 threads).
     Slower PCs, Linux and macOS need longer.
-  - Only the Windows build has been played. Linux and macOS are untested.
+  - The Windows build has been played. The project owner built and played
+    version 0.2.0 on an Apple M1, and the game plays well there, at about
+    50 to 60 fps with some dips. Intel Macs and Linux are untested.
 
 Windows, quick start
   1. Extract to a short folder such as C:\RoadRash (Windows limits paths to 260

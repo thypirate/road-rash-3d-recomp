@@ -49,8 +49,10 @@ On 1 January 2027:
   The owner won several races on level 1 and saved there (1 January 2027). Nobody has won a level yet.
 - The Windows kit for 0.1.0 passed its hidden checks (both ways to build, menus, memory card, save states), and the
   owner approved it after a short check. Version 0.1.0 is published (1 January 2027).
-- Not tested: a whole game played by a person, winning a level, a full memory card, sound by ear, Linux and macOS.
-  The Linux and macOS kits are packed but were never built or played.
+- Mac: the owner built and played 0.2.0 on an Apple M1 and reports that it plays well (2 January 2027). Memory cards
+  and save states work. The frame rate is close to 50 to 60 with some dips; resolution and aspect ratio were not noted.
+- Not tested: a whole game played by a person, winning a level, a full memory card, sound by ear, Intel Macs and Linux.
+  The Linux kit is packed but was never built or played.
 
 ## Smooth Motion
 

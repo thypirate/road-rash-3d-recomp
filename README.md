@@ -7,9 +7,9 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
 [thypirate/psxrecomp](https://github.com/thypirate/psxrecomp) for this game's fixes.
 
 > [!NOTE]
-> Unofficial port. **The game is playable on Windows, but nobody has finished a full playthrough yet.** You need your
-> own copy of the game, which is not included. A BIOS dump of your own console is optional; without one, the free
-> OpenBIOS is used.
+> Unofficial port. **The game is playable on Windows and on an Apple M1 Mac, but nobody has finished a full playthrough
+> yet.** You need your own copy of the game, which is not included. A BIOS dump of your own console is optional. Without
+> one, the free OpenBIOS is used.
 
 # Status
 
@@ -23,7 +23,9 @@ Static recompilation of **Road Rash 3D** (USA, SLUS-00524) built on
   test builds and checked the final Windows kit.
 - **Not tested yet**: a full playthrough, winning a level, a full memory card, resolutions above 4 times the original,
   slower PCs, the Software and Vulkan renderers.
-- **Linux and macOS**: kits exist, but nobody has built or played the game there yet.
+- **Linux and macOS**: the project owner built and played version 0.2.0 on an Apple M1, and the game plays well there.
+  Memory cards and save states work. The game runs at about 50 to 60 fps on that Mac, with some dips. Intel Macs are not
+  tested. A Linux kit exists, but nobody has built or played the game on Linux yet.
 
 # Features
 
